@@ -1,0 +1,9 @@
+# Materi sumber & arsip, tidak ikut di-deploy
+asthara-design-system-and-components.zip
+Materi SIS.xlsx
+asthara-sis-prototype (1).html
+_extract-catalog.mjs
+_legacy/
+docs/
+.vscode/
+.claude/
