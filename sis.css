@@ -50,7 +50,7 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--as-line);
 .icon-btn:hover { background: var(--as-bg-alt); color: var(--as-ink); }
 .icon-btn:disabled { opacity: .4; cursor: not-allowed; }
 .icon-btn.has-border { border-color: var(--as-line); background: #fff; }
-.cnt { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--sis-bad); color: #fff; font: 700 9.5px/17px var(--as-font-body); border: 2px solid #fff; text-align: center; }
+.cnt { position: absolute; top: -5px; right: -5px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--sis-bad); color: #fff; font: 700 10px/1 var(--as-font-body); border: 0; box-shadow: 0 0 0 2px #fff; font-variant-numeric: tabular-nums; }
 .pop-wrap { position: relative; }
 .pop-scrim { position: fixed; inset: 0; z-index: 30; border: 0; background: transparent; cursor: default; }
 .popover { position: absolute; z-index: 50; top: calc(100% + 8px); right: 0; width: 360px; max-height: min(480px, calc(100vh - 90px)); display: flex; flex-direction: column; border: 1px solid var(--as-line); border-radius: 12px; background: #fff; box-shadow: var(--as-e2); overflow: hidden; }
@@ -838,7 +838,7 @@ body, button, input, select, textarea { font-variant-numeric: lining-nums; font-
 .topbar .icon-btn svg { display: block; }
 .topbar .icon-btn.has-border { border-color: var(--as-line); background: #fff; }
 .topbar .icon-btn.has-border:hover, .topbar .icon-btn.has-border[aria-expanded="true"] { border-color: var(--as-gold-soft); background: var(--as-gold-tint); color: var(--as-gold-deep); }
-.topbar .cnt { top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border: 0; box-shadow: 0 0 0 2px #fff; font: 700 10px/18px var(--as-font-body); }
+.topbar .cnt { top: -4px; right: -4px; }
 .top-search { height: 38px; }
 .simchip { height: 38px; padding: 0 6px 0 12px; }
 .top-cta { height: 38px; padding: 0 16px; border-radius: 999px; }
@@ -1071,3 +1071,21 @@ body, button, input, select, textarea { font-variant-numeric: lining-nums; font-
 .site-acts { align-items: flex-end; gap: 8px; padding-bottom: 1px; }
 .lb-coord { font-size: 11.5px; }
 .lightbox__h .linkish { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+
+/* ——————————————————— v13 · menu bawah ponsel ——————————————————— */
+@media (max-width: 900px) {
+  .bottomnav { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--as-line); box-shadow: 0 -4px 18px rgba(46,47,59,.07); }
+  .bottomnav__i { position: relative; justify-content: flex-start; gap: 4px; min-height: 54px; padding: 4px 0 0; border-radius: 12px; color: var(--as-ink-soft); -webkit-tap-highlight-color: transparent; transition: color 140ms ease; }
+  .bottomnav__i:active .bottomnav__ic { transform: scale(.94); }
+  /* pill penanda halaman aktif di belakang ikon */
+  .bottomnav__ic { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 999px; transition: background 160ms ease, transform 120ms ease; }
+  .bottomnav__i.is-on .bottomnav__ic { background: var(--as-gold-tint); color: var(--as-gold-deep); }
+  .bottomnav__t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1.2 var(--as-font-body); }
+  .bottomnav__i.is-on .bottomnav__t { color: var(--as-gold-deep); font-weight: 700; }
+  /* badge: angka selalu di tengah (flex), menempel di pojok kanan atas ikon */
+  .bn-badge { position: absolute; top: -2px; left: calc(50% + 6px); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--sis-bad); color: #fff; font: 700 10px/1 var(--as-font-body); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+  .bottomnav__i:focus-visible { box-shadow: none; outline: none; }
+  .bottomnav__i:focus-visible .bottomnav__ic { box-shadow: var(--as-focus-ring); }
+  .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}

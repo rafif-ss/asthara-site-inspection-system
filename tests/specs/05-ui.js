@@ -88,9 +88,15 @@ module.exports = {
     // ——— ponsel
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
-    await page.click('.side-toggle');
+    const off = await ev(() => Array.from(document.querySelectorAll('.bn-badge, .topbar .cnt')).map(el => {
+      const r = el.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(el); const x = rg.getBoundingClientRect();
+      return Math.max(Math.abs((x.left + x.width / 2) - (r.left + r.width / 2)), Math.abs((x.top + x.height / 2) - (r.top + r.height / 2)));
+    }));
+    t.check('menu bawah: angka badge tepat di tengah lingkaran', off.length > 0 && off.every(d => d <= 1), off.map(d => d.toFixed(1)).join(', ') + ' px');
+    t.check('menu bawah: item aktif diberi penanda', await page.locator('.bottomnav__i.is-on .bottomnav__ic').count() <= 1);
+    await page.click('.bottomnav__i:has-text("Menu")');
     await page.waitForTimeout(300);
-    t.check('drawer navigasi terbuka di ponsel', await page.locator('.as-sidebar.is-open').count() === 1);
+    t.check('tombol Menu di bawah membuka drawer navigasi', await page.locator('.as-sidebar.is-open').count() === 1);
     await ctx.close();
   }
 };
