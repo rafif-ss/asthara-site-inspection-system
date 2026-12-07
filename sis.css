@@ -1063,3 +1063,11 @@ body, button, input, select, textarea { font-variant-numeric: lining-nums; font-
 .help-pwa { display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--as-line); border-radius: 12px; background: #fff; font-size: 13px; line-height: 1.45; }
 .help-pwa__l { margin: 0; padding-left: 18px; color: var(--as-ink-soft); font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
 @media (max-width: 640px) { .help-pwa { flex-direction: column; } }
+
+/* ——————————————————— v12 · foto IndexedDB & GPS asli ——————————————————— */
+.photo-thumb__gps.is-info { background: var(--sis-info); }
+.photo-add[aria-busy="true"] { cursor: progress; }
+.photo-add .as-loader-trio { padding: 5px 9px; }
+.site-acts { align-items: flex-end; gap: 8px; padding-bottom: 1px; }
+.lb-coord { font-size: 11.5px; }
+.lightbox__h .linkish { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }

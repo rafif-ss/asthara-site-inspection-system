@@ -106,6 +106,15 @@ Buka prototype sekali saat ada internet. Setelah muncul pesan **Aplikasi siap di
 - **Versi baru.** Bila prototype diperbarui, muncul pesan **Versi baru prototype tersedia**; klik **Muat ulang**.
 - Saklar **Simulasi offline** tetap tersedia untuk demo tanpa harus mematikan internet.
 
+## Foto & lokasi GPS
+
+- Saat **Ambil foto**, aplikasi mencatat lokasi GPS perangkat. Izinkan akses lokasi saat browser memintanya.
+- Foto disimpan di perangkat (bukan di memori browser yang kecil), jadi puluhan foto per hari aman, termasuk saat offline.
+- Tanda di pojok foto: **hijau** = di area proyek, **merah** = jauh dari area proyek, **kuning** = lokasi tidak tersedia atau izin ditolak, **biru** = lokasi tercatat tapi titik proyek belum diatur. Foto merah dan kuning ditandai untuk QC Supervisor di Review queue.
+- Klik foto untuk melihat koordinat dan tombol **Buka di peta**.
+- **Admin, sekali saja:** buka *Assignment & parameter → Titik lokasi proyek*, klik **Pakai lokasi saya** saat berada di proyek (atau isi koordinat), atur radius area, lalu **Simpan parameter**.
+- **Foto contoh** di prototype memakai lokasi simulasi untuk demo di kantor.
+
 ## Onboarding interaktif
 
 Setiap pengguna yang pertama kali masuk langsung mendapat tur sesuai perannya. Tur menyorot elemen asli di layar dan berpindah halaman sendiri, sehingga pengguna melihat alur kerjanya secara langsung. Data tidak berubah selama tur.

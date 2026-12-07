@@ -176,10 +176,28 @@
     const [form, setForm] = useState(() => JSON.parse(JSON.stringify(db.params)));
     const [remText, setRemText] = useState(db.params.reminderDays.join(', '));
     const set = (k, v) => setForm(Object.assign({}, form, { [k]: v }));
+    const [siteTxt, setSiteTxt] = useState(() => ({ lat: db.params.site ? String(db.params.site.lat) : '', lng: db.params.site ? String(db.params.site.lng) : '' }));
+    const [locating, setLocating] = useState(false);
+    function useMyLocation() {
+      setLocating(true);
+      SIS.ui.getPosition().then(p => {
+        setLocating(false);
+        if (p.lat == null) { toast(p.gps === 'denied' ? 'Izin lokasi ditolak. Izinkan lokasi untuk situs ini di pengaturan browser.' : 'Lokasi perangkat tidak tersedia. Coba di luar ruangan atau isi koordinat manual.', 'bad'); return; }
+        setSiteTxt({ lat: p.lat.toFixed(6), lng: p.lng.toFixed(6) });
+        toast('Lokasi terbaca (±' + Math.round(p.acc || 0) + ' m). Klik Simpan parameter untuk menjadikannya titik proyek.', 'ok');
+      });
+    }
     function save() {
       const rem = remText.split(/[,\s]+/).map(Number).filter(n => n > 0 && n <= 120);
       if (!rem.length) { toast('Isi minimal satu hari pengingat.', 'bad'); return; }
-      const keys = ['hseThreshold', 'hseFormula', 'hsePenalty', 'hseWindowDays', 'hseWeights', 'defectProgress', 'holdSeverities', 'billing', 'notifChannel', 'photoMaxPx', 'photoQuality', 'undoSeconds', 'gpsRadiusM', 'reviewSlaHours', 'dueDays', 'escalateAttempts'];
+      let site = null;
+      if (siteTxt.lat.trim() || siteTxt.lng.trim()) {
+        const lat = Number(siteTxt.lat.replace(',', '.')), lng = Number(siteTxt.lng.replace(',', '.'));
+        if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { toast('Koordinat titik proyek tidak valid. Contoh: -6.200000 dan 106.600000', 'bad'); return; }
+        site = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+      }
+      form.site = site;
+      const keys = ['hseThreshold', 'hseFormula', 'hsePenalty', 'hseWindowDays', 'hseWeights', 'defectProgress', 'holdSeverities', 'billing', 'notifChannel', 'photoMaxPx', 'photoQuality', 'undoSeconds', 'gpsRadiusM', 'siteRadiusM', 'site', 'reviewSlaHours', 'dueDays', 'escalateAttempts'];
       let changed = 0;
       keys.forEach(k => { if (JSON.stringify(form[k]) !== JSON.stringify(db.params[k])) { core.act.setParam(k, form[k]); changed++; } });
       if (JSON.stringify(rem) !== JSON.stringify(db.params.reminderDays)) { core.act.setParam('reminderDays', rem); changed++; }
@@ -260,7 +278,22 @@
           <fieldset className="pset"><legend>Lapangan & foto</legend>
             <div className="row"><${Field} label="Foto maks. (px)">${num('photoMaxPx', 640, 4000, 160)}<//><${Field} label="Kualitas JPEG">${num('photoQuality', 0.5, 0.95, 0.05)}<//></div>
             <span className="field__hint">Kompresi harus tetap memperlihatkan retak rambut dan beda warna. Uji dengan foto nyata saat pilot.</span>
-            <div className="row"><${Field} label="Undo (detik)">${num('undoSeconds', 3, 60)}<//><${Field} label="Radius GPS (m)">${num('gpsRadiusM', 10, 500)}<//></div>
+            <div className="row"><${Field} label="Undo (detik)">${num('undoSeconds', 3, 60)}<//><${Field} label="Radius patok unit (m)">${num('gpsRadiusM', 10, 500)}<//></div>
+          </fieldset>
+          <fieldset className="pset" data-tour="site-point"><legend>Titik lokasi proyek (GPS)</legend>
+            <span className="field__hint">Foto kamera dicocokkan dengan titik ini. Atur sekali di gerbang proyek dengan <b>Pakai lokasi saya</b>, atau isi koordinat. Koordinat patok per unit menyusul dari master data.</span>
+            <div className="row">
+              <${Field} label="Latitude"><input className="inp" inputMode="decimal" value=${siteTxt.lat} placeholder="-6.200000" disabled=${!canAdmin} onInput=${e => setSiteTxt(Object.assign({}, siteTxt, { lat: e.target.value }))} /><//>
+              <${Field} label="Longitude"><input className="inp" inputMode="decimal" value=${siteTxt.lng} placeholder="106.600000" disabled=${!canAdmin} onInput=${e => setSiteTxt(Object.assign({}, siteTxt, { lng: e.target.value }))} /><//>
+            </div>
+            <div className="row">
+              <${Field} label="Radius area proyek (m)">${num('siteRadiusM', 50, 5000, 50)}<//>
+              <div className="row site-acts">
+                <button type="button" className="as-btn as-btn--secondary as-btn--sm" disabled=${!canAdmin || locating} aria-busy=${locating ? 'true' : 'false'} onClick=${useMyLocation}>${locating ? html`<${SIS.ui.Trio} label="Membaca lokasi" /> Membaca lokasi…` : html`<${Icon} n="pin" /> Pakai lokasi saya`}</button>
+                ${siteTxt.lat || siteTxt.lng ? html`<button type="button" className="as-btn as-btn--ghost as-btn--sm" disabled=${!canAdmin} onClick=${() => setSiteTxt({ lat: '', lng: '' })}>Kosongkan</button>` : null}
+              </div>
+            </div>
+            ${db.params.site ? html`<span className="field__hint">Tersimpan: ${db.params.site.lat}, ${db.params.site.lng} · <a className="linkish" href=${'https://www.google.com/maps?q=' + db.params.site.lat + ',' + db.params.site.lng} target="_blank" rel="noopener noreferrer">lihat di peta</a></span>` : html`<span className="field__hint t-wait">Belum diatur: foto kamera ditandai "titik proyek belum diatur".</span>`}
           </fieldset>
         </div>
       <//>

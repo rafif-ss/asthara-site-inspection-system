@@ -1,0 +1,12 @@
+{
+  "name": "asthara-sis-prototype-tests",
+  "private": true,
+  "description": "Uji end-to-end prototype Asthara SIS (Playwright, memakai Chrome/Edge yang terpasang)",
+  "scripts": {
+    "test": "node run.js",
+    "test:headed": "node -e \"process.env.HEADED='1'; require('./run.js')\""
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

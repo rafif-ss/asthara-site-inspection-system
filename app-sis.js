@@ -433,9 +433,11 @@
         toast('Aplikasi siap dipakai offline. Setelah ini SIS tetap bisa dibuka tanpa sinyal di perangkat ini.', 'ok', { duration: 7000 });
       };
       const update = () => { sync(); toast('Versi baru prototype tersedia.', 'ink', { duration: 20000, action: { label: 'Muat ulang', fn: applyUpdate } }); };
+      const full = () => toast('Penyimpanan perangkat penuh. Sebagian foto lama tidak tersimpan; kirim antrean dan kosongkan draft saat online.', 'bad', { duration: 9000 });
+      window.addEventListener('sis:storage-full', full);
       window.addEventListener('sis:pwa', sync); window.addEventListener('sis:pwa-ready', ready); window.addEventListener('sis:pwa-update', update);
       if (g.__sisPwa && g.__sisPwa.update) update();
-      return () => { window.removeEventListener('sis:pwa', sync); window.removeEventListener('sis:pwa-ready', ready); window.removeEventListener('sis:pwa-update', update); };
+      return () => { window.removeEventListener('sis:storage-full', full); window.removeEventListener('sis:pwa', sync); window.removeEventListener('sis:pwa-ready', ready); window.removeEventListener('sis:pwa-update', update); };
     }, []);
 
     useEffect(() => {
@@ -726,6 +728,16 @@
       return this.props.children;
     }
   }
-  ReactDOM.createRoot(document.getElementById('root')).render(html`<${BootError}><${App} /><//>`);
-  g.__SIS_BOOTED = true;
+  /* render setelah foto IndexedDB dimuat (agar idb:… langsung tampil), data-URL lama dipindahkan, dan foto yatim dibersihkan.
+     Batas 4 dtk supaya aplikasi tetap terbuka bila IndexedDB lambat. */
+  let mounted = false;
+  function mount() {
+    if (mounted) return; mounted = true;
+    ReactDOM.createRoot(document.getElementById('root')).render(html`<${BootError}><${App} /><//>`);
+    g.__SIS_BOOTED = true;
+  }
+  if (SIS.photos) {
+    SIS.photos.ready.then(() => SIS.photos.migrateAll()).then(() => SIS.photos.gc()).catch(e => console.warn('[SIS] foto', e)).then(mount);
+    setTimeout(mount, 4000);
+  } else mount();
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -82,6 +82,7 @@ Persona: Bayu & Rina (Inspector), Sari & Agus (QC Supervisor), Dimas (HSE Office
 | `sis.css` | Gaya aplikasi di atas Asthara Design System |
 | `stage-catalog.js` | Library 21 tahap contoh: item WBS, checklist quality, kontrol HSE, permit |
 | `sis-seed.js` | Data awal deterministik: 300 unit, 8 SPK, 4 kontraktor, tipe rumah T2L/T1L, permit, inspeksi HSE |
+| `sis-photos.js` | Penyimpanan foto di IndexedDB & metadata GPS |
 | `sis-core.js` | Store, aturan bisnis, gate permit, skor HSE, termin SPK, semua aksi, job harian |
 | `sis-ui.js` | Komponen UI bersama |
 | `sis-pages-ops.js` | Dashboard, Units, Unit detail, Review queue, Temuan |
@@ -90,5 +91,7 @@ Persona: Bayu & Rina (Inspector), Sari & Agus (QC Supervisor), Dimas (HSE Office
 | `sis-pages-admin.js` | Tipe rumah & template, Sinkronisasi, Assignment & parameter, Users, Audit, Panduan demo |
 | `sis-tour.js` | Onboarding interaktif per persona & Pusat panduan |
 | `sw.js`, `manifest.webmanifest`, `assets/pwa/` | PWA: cache offline, manifest & ikon aplikasi |
+| `vendor/` | React, ReactDOM, htm disimpan di repo (tanpa CDN) |
+| `tests/` | Uji end-to-end: `cd tests && npm install && npm test` |
 | `app-sis.js` | Login (preview persona), sidebar, topbar, pencarian Ctrl K, antrean offline, router, pemicu onboarding |
 | `vercel.json`, `.vercelignore` | Konfigurasi deploy statis Vercel |

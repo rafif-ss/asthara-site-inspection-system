@@ -140,7 +140,7 @@
               <li><b>Mulai dari unit Anda.</b> Setiap inspector memegang 10–20 unit. Cocokkan kode unit dengan patok/nomor rumah sebelum mengisi.</li>
               <li><b>Cek permit tahap.</b> Tahap dengan gembok belum bisa diinspeksi sampai permit diverifikasi.</li>
               <li><b>Isi volume terpasang.</b> Sistem mengubahnya menjadi persen progres. Nilai approved menjadi batas bawah.</li>
-              <li><b>Quality & foto sebagai bukti.</b> Defect diberi severity. GPS EXIF foto dicocokkan dengan lokasi unit (batas ${db.params.gpsRadiusM} m).</li>
+              <li><b>Quality & foto sebagai bukti.</b> Defect diberi severity. Lokasi GPS perangkat dicatat saat foto diambil dan dicocokkan dengan area proyek (radius ${db.params.siteRadiusM || 500} m). Di produksi dicocokkan dengan koordinat patok unit (batas ${db.params.gpsRadiusM} m).</li>
               <li><b>Konfirmasi lalu kirim.</b> Ada ${db.params.undoSeconds} detik untuk membatalkan bila salah unit. Pakai tombol ‹ › untuk pindah unit atau tahap tanpa kembali ke daftar.</li>
             </ol>
           <//>
