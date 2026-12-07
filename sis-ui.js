@@ -476,8 +476,29 @@
   }
 
   /* ——— foto: picker, strip, lightbox ——— */
+  /* GPS foto. Foto kamera (idb:) memakai lokasi asli perangkat saat foto diambil, dinilai terhadap titik proyek
+     (params.site, radius params.siteRadiusM). Koordinat patok per unit menyusul dari master data produksi.
+     Foto contoh (assets/site-photos) memakai nilai simulasi agar alur "ditandai" tetap bisa didemokan. */
+  const PH = () => SIS.photos;
+  function haversine(a, b) {
+    const R = 6371000, rad = (x) => x * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function fmtDist(m) { return m == null ? '—' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; }
+  function photoSrc(u) { return PH() ? PH().src(u) : u; }
   function photoGps(url) {
     if (!url) return { distM: null, ok: false, missing: true };
+    if (PH() && PH().isRef(url)) {
+      const m = PH().meta(url) || {};
+      if (m.gps === 'legacy') return { distM: 12, ok: true, sim: true };
+      if (m.lat == null) return { distM: null, ok: false, missing: true, real: true, reason: m.gps || 'unavailable' };
+      const prm = core().db.params, site = prm.site, R = prm.siteRadiusM || 500, acc = Math.round(m.acc || 0);
+      if (!site || site.lat == null) return { real: true, scope: 'site', ok: true, unverified: true, distM: null, acc, lat: m.lat, lng: m.lng };
+      const d = Math.round(haversine(site, m));
+      return { real: true, scope: 'site', distM: d, ok: d - Math.min(acc, 100) <= R, acc, radius: R, lat: m.lat, lng: m.lng };
+    }
     if (url.indexOf('data:') === 0) return { distM: 12, ok: true, sim: true };
     const m = url.match(/site-(\d+)/);
     const n = m ? Number(m[1]) : 1;
@@ -490,15 +511,41 @@
     if (!list.length) return null;
     const missing = list.find(x => x.missing);
     const far = list.filter(x => !x.missing && !x.ok).sort((a, b) => b.distM - a.distM)[0];
-    if (far) return { distM: far.distM, ok: false };
-    if (missing) return { distM: null, ok: false, missing: true };
-    return { distM: Math.max.apply(null, list.map(x => x.distM || 0)), ok: true };
+    if (far) return { distM: far.distM, ok: false, scope: far.scope, acc: far.acc, radius: far.radius };
+    if (missing) return { distM: null, ok: false, missing: true, real: !!missing.real, reason: missing.reason };
+    const unv = list.find(x => x.unverified);
+    if (unv) return { distM: null, ok: true, unverified: true, scope: 'site', acc: unv.acc };
+    const site = list.some(x => x.scope === 'site');
+    return { distM: Math.max.apply(null, list.map(x => x.distM || 0)), ok: true, scope: site ? 'site' : undefined };
+  }
+  function gpsText(gps) {
+    if (!gps) return '';
+    if (gps.missing) return gps.reason === 'denied' ? 'Izin lokasi ditolak' : gps.real ? 'Lokasi GPS tidak tersedia' : 'GPS EXIF tidak ada';
+    if (gps.unverified) return 'GPS tercatat' + (gps.acc ? ' ±' + gps.acc + ' m' : '') + ' · titik proyek belum diatur';
+    if (gps.scope === 'site') return gps.ok ? 'Di area proyek · ' + fmtDist(gps.distM) + ' dari titik proyek' : fmtDist(gps.distM) + ' dari area proyek';
+    return gps.ok ? 'GPS cocok · ' + gps.distM + ' m dari patok' : 'GPS ' + gps.distM + ' m dari patok';
   }
   function GpsBadge({ gps, sm }) {
     if (!gps) return null;
-    if (gps.missing) return html`<${Chip} tone="wait" sm=${sm} icon="pin">GPS EXIF tidak ada · ditandai<//>`;
-    if (!gps.ok) return html`<${Chip} tone="bad" sm=${sm} icon="pin">GPS ${gps.distM} m dari patok · ditandai<//>`;
-    return html`<${Chip} tone="ok" sm=${sm} icon="pin">GPS cocok · ${gps.distM} m dari patok<//>`;
+    if (gps.missing) return html`<${Chip} tone="wait" sm=${sm} icon="pin">${gpsText(gps)} · ditandai<//>`;
+    if (gps.unverified) return html`<${Chip} tone="info" sm=${sm} icon="pin">${gpsText(gps)}<//>`;
+    if (!gps.ok) return html`<${Chip} tone="bad" sm=${sm} icon="pin">${gpsText(gps)} · ditandai<//>`;
+    return html`<${Chip} tone="ok" sm=${sm} icon="pin">${gpsText(gps)}<//>`;
+  }
+  /* lokasi perangkat saat foto diambil (butuh HTTPS/localhost dan izin lokasi) */
+  function getPosition() {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) { resolve({ gps: 'unsupported' }); return; }
+      let done = false;
+      const fin = (v) => { if (!done) { done = true; resolve(v); } };
+      setTimeout(() => fin({ gps: 'timeout' }), 12000);
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (p) => fin({ gps: 'ok', lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }),
+          (e) => fin({ gps: e && e.code === 1 ? 'denied' : e && e.code === 3 ? 'timeout' : 'unavailable' }),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+      } catch (e) { fin({ gps: 'unavailable' }); }
+    });
   }
   function downscale(file) {
     const prm = (core().db && core().db.params) || {};
@@ -512,7 +559,8 @@
           const cv = document.createElement('canvas');
           cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
           cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          resolve(cv.toDataURL('image/jpeg', Q));
+          if (cv.toBlob) cv.toBlob((b) => resolve(b || cv.toDataURL('image/jpeg', Q)), 'image/jpeg', Q);
+          else resolve(cv.toDataURL('image/jpeg', Q));
         };
         img.onerror = () => resolve(null);
         img.src = fr.result;
@@ -524,34 +572,43 @@
   function PhotoPicker({ value, onChange, max, label, compact }) {
     const [lb, setLb] = useState(null);
     const [sample, setSample] = useState(false);
+    const [busy, setBusy] = useState(false);
     const inp = useRef(null);
     const list = value || [];
     const cap = max || 6;
     async function onFiles(e) {
       const files = Array.from(e.target.files || []).slice(0, cap - list.length);
-      const out = [];
-      for (const f of files) { const d = await downscale(f); if (d) out.push(d); }
-      if (out.length) onChange(list.concat(out).slice(0, cap));
       e.target.value = '';
+      if (!files.length) return;
+      setBusy(true);
+      try {
+        const posP = getPosition();   // diminta paralel dengan kompresi foto
+        const shots = [];
+        for (const f of files) { const d = await downscale(f); if (d) shots.push(d); }
+        const pos = await posP;
+        const out = [];
+        for (const b of shots) { const ref = PH() ? await PH().put(b, pos) : (typeof b === 'string' ? b : null); if (ref) out.push(ref); }
+        if (out.length) onChange(list.concat(out).slice(0, cap));
+      } finally { setBusy(false); }
     }
     return html`<div className="photo-picker">
       <div className="photo-grid">
         ${list.map((u, i) => html`<div key=${i} className="photo-thumb">
-          <button type="button" className="photo-thumb__img" onClick=${() => setLb({ urls: list, index: i, title: label || 'Foto bukti' })} aria-label=${'Lihat foto ' + (i + 1)}><img src=${u} alt="" /></button>
-          <span className=${'photo-thumb__gps ' + (photoGps(u).ok ? 'is-ok' : 'is-bad')} title=${photoGps(u).missing ? 'GPS EXIF tidak ada' : photoGps(u).distM + ' m dari patok'}><${Icon} n="pin" s=${10} /></span>
+          <button type="button" className="photo-thumb__img" onClick=${() => setLb({ urls: list, index: i, title: label || 'Foto bukti' })} aria-label=${'Lihat foto ' + (i + 1)}><img src=${photoSrc(u)} alt="" /></button>
+          ${(() => { const gp = photoGps(u); return html`<span className=${'photo-thumb__gps ' + (gp.unverified ? 'is-info' : gp.ok ? 'is-ok' : 'is-bad')} title=${gpsText(gp)}><${Icon} n="pin" s=${10} /></span>`; })()}
           <button type="button" className="photo-thumb__x" aria-label=${'Hapus foto ' + (i + 1)} onClick=${() => onChange(list.filter((_, j) => j !== i))}><${Icon} n="x" s=${12} /></button>
         </div>`)}
-        ${list.length < cap ? html`<button type="button" className=${'photo-add' + (compact ? ' is-compact' : '')} onClick=${() => inp.current && inp.current.click()}>
-          <${Icon} n="camera" s=${20} /><span>Ambil foto</span>
+        ${list.length < cap ? html`<button type="button" className=${'photo-add' + (compact ? ' is-compact' : '')} disabled=${busy} aria-busy=${busy ? 'true' : 'false'} onClick=${() => inp.current && inp.current.click()}>
+          ${busy ? html`<${Trio} label="Menyimpan foto & lokasi" /><span>Mencatat lokasi…</span>` : html`<${Icon} n="camera" s=${20} /><span>Ambil foto</span>`}
         </button>` : null}
         ${list.length < cap ? html`<button type="button" className=${'photo-add photo-add--alt' + (compact ? ' is-compact' : '')} onClick=${() => setSample(!sample)} aria-expanded=${sample}>
           <${Icon} n="image" s=${20} /><span>Foto contoh</span>
         </button>` : null}
       </div>
       <input ref=${inp} type="file" accept="image/*" capture="environment" multiple hidden onChange=${onFiles} />
-      <span className="field__hint photo-hint"><${Icon} n="image" s=${11} /> Foto dari kamera dikompres ke maks ${(core().db.params.photoMaxPx || 1600)} px, kualitas ${Math.round((core().db.params.photoQuality || 0.85) * 100)}% supaya retak rambut & perbedaan warna tetap terlihat. Diunggah otomatis saat sinyal tersedia.</span>
+      <span className="field__hint photo-hint"><${Icon} n="image" s=${11} /> Foto dari kamera dikompres ke maks ${(core().db.params.photoMaxPx || 1600)} px, kualitas ${Math.round((core().db.params.photoQuality || 0.85) * 100)}% supaya retak rambut & perbedaan warna tetap terlihat. Lokasi GPS perangkat dicatat saat foto diambil; foto disimpan di perangkat dan diunggah saat sinyal tersedia.</span>
       ${sample ? html`<div className="sample-tray">
-        <span className="field__hint">Prototype: pilih foto contoh dari lokasi proyek. Foto 07 tanpa GPS EXIF dan foto 11 diambil 230 m dari patok, jadi akan ditandai untuk supervisor.</span>
+        <span className="field__hint">Prototype: pilih foto contoh dari lokasi proyek (GPS simulasi). Foto 07 tanpa GPS EXIF dan foto 11 diambil 230 m dari patok, jadi akan ditandai untuk supervisor.</span>
         <div className="sample-grid">${(g.SIS_PHOTOS || []).map((u, i) => html`<button key=${u} type="button" className="sample-thumb" disabled=${list.length >= cap} onClick=${() => { onChange(list.concat([u]).slice(0, cap)); }}>
           <img src=${u} alt="" /><span>${String(i + 1).padStart(2, '0')}</span>
         </button>`)}</div>
@@ -563,7 +620,7 @@
     const [lb, setLb] = useState(null);
     if (!urls || !urls.length) return html`<span className="muted">Belum ada foto</span>`;
     return html`<div className="photo-strip">
-      ${urls.map((u, i) => html`<button key=${i} type="button" className=${'photo-tile' + (size === 'sm' ? ' is-sm' : '')} onClick=${() => setLb({ urls, index: i, title: title || 'Foto bukti' })} aria-label=${'Lihat foto ' + (i + 1)}><img src=${u} alt="" /></button>`)}
+      ${urls.map((u, i) => html`<button key=${i} type="button" className=${'photo-tile' + (size === 'sm' ? ' is-sm' : '')} onClick=${() => setLb({ urls, index: i, title: title || 'Foto bukti' })} aria-label=${'Lihat foto ' + (i + 1)}><img src=${photoSrc(u)} alt="" /></button>`)}
       ${lb ? html`<${Lightbox} gallery=${lb} onClose=${() => setLb(null)} />` : null}
     </div>`;
   }
@@ -583,13 +640,14 @@
         <div className="lightbox__h">
           <div className="stack" style=${{ gap: '4px', flex: 1, minWidth: 0 }}>
             <b>${gallery.title}</b>
-            <span className="row" style=${{ gap: '8px' }}><span className="muted">${i + 1} dari ${urls.length}</span><${GpsBadge} gps=${gps} sm /></span>
+            <span className="row" style=${{ gap: '8px' }}><span className="muted">${i + 1} dari ${urls.length}</span><${GpsBadge} gps=${gps} sm />
+              ${gps.real && gps.lat != null ? html`<span className="muted mono lb-coord">${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}${gps.acc ? ' · ±' + gps.acc + ' m' : ''}</span><a className="linkish" href=${'https://www.google.com/maps?q=' + gps.lat + ',' + gps.lng} target="_blank" rel="noopener noreferrer"><${Icon} n="pin" s=${12} /> Buka di peta</a>` : null}</span>
           </div>
           <button type="button" className="icon-btn" disabled=${urls.length < 2} onClick=${() => setIdx(i - 1)} aria-label="Sebelumnya"><${Icon} n="chevL" /></button>
           <button type="button" className="icon-btn" disabled=${urls.length < 2} onClick=${() => setIdx(i + 1)} aria-label="Berikutnya"><${Icon} n="chevR" /></button>
           <button type="button" className="icon-btn" onClick=${onClose} aria-label="Tutup"><${Icon} n="x" /></button>
         </div>
-        <div className="lightbox__b"><img src=${urls[i]} alt="" /></div>
+        <div className="lightbox__b"><img src=${photoSrc(urls[i])} alt="" /></div>
       </section>
     </div>`;
   }
@@ -641,7 +699,7 @@
 
   SIS.ui = {
     html, Icon, AppCtx, useApp, Chip, StatusChip, PillarDots, ProgCell, QCell, PCell, HseChip, GateChip, TerminChip, SevChip, FindingStatus, EffChip,
-    ProgressBar, PageHead, Kpi, Card, Empty, Note, Tabs, Pills, paginate, Pager, Modal, Drawer, Toasts, Field, Select, Eight, Linear, Trio, MarkLoader, BootScreen, useBusy, MARK_SRC,
+    ProgressBar, PageHead, Kpi, Card, Empty, Note, Tabs, Pills, paginate, Pager, Modal, Drawer, Toasts, Field, Select, photoSrc, gpsText, getPosition, fmtDist, Eight, Linear, Trio, MarkLoader, BootScreen, useBusy, MARK_SRC,
     PhotoPicker, PhotoStrip, Lightbox, GpsBadge, gpsSummary, photoGps, FindingStepper, Timeline, downloadCsv, Avatar, useEsc
   };
 })(typeof window !== 'undefined' ? window : globalThis);

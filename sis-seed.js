@@ -416,7 +416,7 @@
         hseThreshold: 75, hseFormula: 'A', hsePenalty: { Critical: 30, Major: 15, Minor: 5 }, hseWindowDays: 30, hseWeights: Object.assign({}, HSE_WEIGHTS),
         defectProgress: 'hold', holdSeverities: ['Critical', 'Major'],
         billing: { maxCritical: 0, maxMajor: 6, needHse: true },
-        reminderDays: [30, 14, 7], undoSeconds: 10, gpsRadiusM: 50, reviewSlaHours: 24,
+        reminderDays: [30, 14, 7], undoSeconds: 10, gpsRadiusM: 50, siteRadiusM: 500, site: null, reviewSlaHours: 24,
         dueDays: { Critical: 2, Major: 5, Minor: 7 }, escalateAttempts: 3, notifChannel: 'undecided',
         photoMaxPx: 1600, photoQuality: 0.85
       },

@@ -1,10 +1,10 @@
 /* Asthara SIS · service worker (PWA offline)
-   - Precache: semua file aplikasi, React/htm dari CDN, font, ikon, dan foto demo, supaya aplikasi
+   - Precache: semua file aplikasi, React/htm (vendor/), font, ikon, dan foto demo, supaya aplikasi
      tetap bisa dibuka dan dipakai tanpa sinyal setelah kunjungan pertama.
    - File aplikasi (HTML/JS/CSS) memakai network-first: saat online selalu versi terbaru, saat offline dari cache.
-   - Gambar, font, dan library CDN memakai cache-first.
+   - Gambar dan font memakai cache-first.
    Naikkan VERSION setiap kali daftar SHELL berubah agar cache lama dibersihkan. */
-const VERSION = 'sis-v1';
+const VERSION = 'sis-v2';
 const CACHE = VERSION + '-shell';
 const RUNTIME = VERSION + '-runtime';
 const HTML = './asthara-sis-prototype-synetica.html';
@@ -13,8 +13,9 @@ const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Raleway:wght@300;400
 
 const SHELL = [
   HTML, './manifest.webmanifest',
-  './stage-catalog.js', './sis-seed.js', './sis-core.js', './sis-ui.js', './sis-pages-ops.js', './sis-pages-field.js',
+  './stage-catalog.js', './sis-seed.js', './sis-photos.js', './sis-core.js', './sis-ui.js', './sis-pages-ops.js', './sis-pages-field.js',
   './sis-pages-docs.js', './sis-pages-admin.js', './sis-tour.js', './app-sis.js', './sis.css',
+  './vendor/react.production.min.js', './vendor/react-dom.production.min.js', './vendor/htm.js',
   DS + 'foundation/asthara.css', DS + 'components/sidebar/sidebar.css', DS + 'components/kpi-card/kpi-card.css',
   DS + 'components/button/button.css', DS + 'components/tabs/tabs.css', DS + 'components/stepper/stepper.css',
   DS + 'components/loader/loader.css', DS + 'components/app-boot/app-boot.css',
@@ -22,18 +23,12 @@ const SHELL = [
   './assets/logo-mark-color.png', './assets/pwa/icon-192.png', './assets/pwa/icon-512.png', './assets/pwa/apple-touch-icon.png'
 ].concat(Array.from({ length: 12 }, (_, i) => './assets/site-photos/site-' + String(i + 1).padStart(2, '0') + '.jpg'));
 
-const CDN = [
-  'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
-  'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js',
-  'https://unpkg.com/htm@3.1.1/dist/htm.js'
-];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     // file aplikasi wajib: gagal satu = instalasi diulang di kunjungan berikutnya
     await cache.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
-    await cache.addAll(CDN.map(u => new Request(u, { mode: 'cors' })));
     // font Google: CSS + file woff2 di dalamnya (opsional, tidak menggagalkan instalasi)
     try {
       const res = await fetch(FONTS_CSS, { mode: 'cors' });
@@ -101,7 +96,7 @@ self.addEventListener('fetch', (event) => {
     else event.respondWith(cacheFirst(req));
     return;
   }
-  if (url.hostname === 'unpkg.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'fonts.googleapis.com') {
+  if (url.hostname === 'fonts.gstatic.com' || url.hostname === 'fonts.googleapis.com') {
     event.respondWith(cacheFirst(req));
   }
 });

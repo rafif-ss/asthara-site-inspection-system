@@ -42,12 +42,17 @@
       const su = g.SIS_buildSeed().users.find(u => u.persona === 'superadmin');
       if (su) db.users.push(su);
     }
+    /* parameter titik proyek (GPS asli) untuk data lama */
+    if (db.params && db.params.siteRadiusM == null) db.params.siteRadiusM = 500;
+    if (db.params && !('site' in db.params)) db.params.site = null;
     version++; cache = null;
   }
   function persistNow() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
     catch (e) {
-      /* Kuota penuh (biasanya foto unggahan resolusi tinggi): ganti foto data-URL lama dengan placeholder */
+      /* Kuota penuh. Foto kamera kini di IndexedDB (sis-photos.js), jadi ini hanya terjadi bila IndexedDB tidak tersedia
+         dan foto masih data-URL. Upaya terakhir: ganti foto data-URL dengan placeholder, dan beri tahu pengguna. */
+      try { g.dispatchEvent(new Event('sis:storage-full')); } catch (e3) { /* abaikan */ }
       try {
         const swap = (arr) => (arr || []).map(p => (p.indexOf('data:') === 0 ? g.SIS_PHOTOS[0] : p));
         db.inspections.forEach(i => { i.photos = swap(i.photos); });
@@ -66,6 +71,7 @@
   function subscribe(fn) { subs.add(fn); return () => subs.delete(fn); }
   function resetDemo() {
     try { localStorage.removeItem(DB_KEY); } catch (e) { /* ignore */ }
+    if (SIS.photos) SIS.photos.clear();
     db = g.SIS_buildSeed();
     commit();
   }

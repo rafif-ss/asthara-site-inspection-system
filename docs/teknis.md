@@ -12,13 +12,14 @@ Untuk tim Synetica. Prototype adalah situs statis tanpa build dan tanpa backend.
 
 ## Stack & struktur file
 
-React 18.3.1 (UMD dari unpkg) dan htm 3.1.1 dipakai untuk JSX tanpa compiler, di atas Asthara Design System (CSS foundation, sidebar, kpi-card, button, tabs, stepper). Tidak ada `npm install`.
+React 18.3.1 (UMD) dan htm 3.1.1 disimpan di `vendor/` (tidak bergantung CDN) dan dipakai untuk JSX tanpa compiler, di atas Asthara Design System (CSS foundation, sidebar, kpi-card, button, tabs, stepper). Tidak ada `npm install`.
 
 | File | Isi |
 | --- | --- |
 | `asthara-sis-prototype-synetica.html` | Shell yang memuat CSS dan script secara berurutan |
 | `stage-catalog.js` | Library 21 tahap contoh: item WBS & volume, checklist quality, butir HSE, jenis permit |
 | `sis-seed.js` | Generator data demo deterministik (schema 5) |
+| `sis-photos.js` | Penyimpanan foto di IndexedDB (Blob + metadata GPS), migrasi data-URL lama, pembersihan foto yatim |
 | `sis-core.js` | Store, aturan bisnis (gate, progres, HSE, termin, ST1), semua aksi, job harian, audit & notifikasi |
 | `sis-ui.js` | Komponen bersama: ikon, chip status, kartu, modal, drawer, toast undo, foto + kompresi + GPS, `Select` (dropdown kustom pengganti `<select>` native: anak `<option>` dan `onChange(e.target.value)` sama, daftar dirender lewat portal, bisa dicari bila > 8 pilihan, navigasi keyboard), `Pills` (chip filter, opsional `tone` untuk dot warna status), loader Asthara (`Eight`, `Linear`, `Trio`, `MarkLoader`, `BootScreen`, hook `useBusy`) |
 | `sis-pages-ops.js` | Dashboard, Units, Unit detail, Review queue, Temuan |
@@ -28,11 +29,13 @@ React 18.3.1 (UMD dari unpkg) dan htm 3.1.1 dipakai untuk JSX tanpa compiler, di
 | `sis-tour.js` | Onboarding interaktif per persona & Pusat panduan |
 | `app-sis.js` | Login persona, sidebar per permission, topbar, pencarian Ctrl K, antrean offline, router, pemicu onboarding |
 | `sis.css` | Gaya aplikasi di atas design system, responsif hingga ponsel |
+| `vendor/` | React, ReactDOM, htm (sumber & lisensi di `vendor/README.md`) |
+| `tests/` | Uji end-to-end Playwright: `cd tests && npm install && npm test` |
 | `sw.js`, `manifest.webmanifest`, `assets/pwa/` | PWA: service worker (cache offline), manifest aplikasi, ikon 192/512 & maskable |
 | `vercel.json`, `.vercelignore` | Konfigurasi deploy statis |
 | `docs/` | Dokumentasi ini |
 
-Urutan script penting: `stage-catalog` → `sis-seed` → `sis-core` → `sis-ui` → halaman → `sis-tour` → `app-sis`. Semua modul menempel ke namespace global `window.SIS` (`SIS.core`, `SIS.ui`, `SIS.pages`, `SIS.modals`, `SIS.tour`).
+Urutan script penting: `vendor/*` → `stage-catalog` → `sis-seed` → `sis-photos` → `sis-core` → `sis-ui` → halaman → `sis-tour` → `app-sis`. Semua modul menempel ke namespace global `window.SIS` (`SIS.core`, `SIS.ui`, `SIS.pages`, `SIS.modals`, `SIS.tour`).
 
 ## Pola data
 
@@ -173,13 +176,15 @@ Lewat CLI: `vercel` untuk preview, atau `vercel --prod`.
 
 ## Menguji perubahan
 
-Belum ada test otomatis di repo. Yang dipakai selama pengembangan adalah skrip Playwright (Chrome headless) yang:
+Uji end-to-end otomatis ada di [`tests/`](../tests/README.md): 7 spec, ±140 pengecekan, ±5 menit, memakai Chrome/Edge yang terpasang dan server statis bawaan.
 
-- membuka setiap persona × setiap halaman dan memastikan tidak ada error JavaScript;
-- menjalankan alur utama: permit terkunci, lalu unggah dan verifikasi, isi volume, offline lalu sinkron, approve, progres fisik vs diakui, inspeksi HSE, sertifikat termin, ubah parameter, akses kontraktor;
-- menjalankan semua tur onboarding di laptop dan ponsel dan memastikan setiap langkah menemukan targetnya.
+```bash
+cd tests
+npm install
+npm test            # atau: node run.js photos pwa
+```
 
-Untuk skrip uji, matikan tur otomatis lebih dulu agar tidak menutupi layar:
+Cakupannya: semua persona × halaman, alur utama end-to-end, semua tur onboarding (laptop & ponsel), role & akses, kontrol UI/akun/loader, foto & GPS, dan PWA/offline. Jalankan sebelum membuka PR. Untuk skrip uji manual, matikan tur otomatis lebih dulu:
 
 ```js
 localStorage.setItem('sis_onboarding_v1', JSON.stringify({ auto: false, users: {} }));
@@ -192,7 +197,7 @@ localStorage.setItem('sis_onboarding_v1', JSON.stringify({ auto: false, users: {
 | Data bersama | Per browser (localStorage) | Backend & database bersama dengan API, data real-time untuk semua pengguna |
 | Login | Pilih persona tanpa password | SSO Asthara (Keycloak) dengan paket permission per peran |
 | SPK & unit | Sync & import CSV disimulasikan | Job malam ke sistem SPK/master unit Asthara, template import Excel resmi |
-| Foto | Dikompres & disimpan di browser, GPS disimulasikan | Object storage (mis. S3), unggah bertahap di latar belakang, EXIF GPS asli, kompresi yang menjaga retak rambut & beda warna |
+| Foto | Dikompres, disimpan sebagai Blob di IndexedDB (ratusan MB); GPS asli perangkat dicocokkan dengan titik proyek | Object storage (mis. S3), unggah bertahap di latar belakang, koordinat patok per unit dari master data, kompresi yang menjaga retak rambut & beda warna |
 | Offline | PWA: aplikasi bisa dibuka & dipakai tanpa sinyal, antrean kiriman di localStorage, deteksi koneksi asli + saklar simulasi | Antrean di IndexedDB dengan background sync, unggah foto bertahap, penanganan konflik sinkron; Android companion bila tablet butuh fitur native |
 | Notifikasi | Kotak notifikasi di aplikasi | Email dan/atau WhatsApp sesuai keputusan, PDF defect list |
 | Job harian | Dipicu manual (majukan tanggal) | Scheduler server pukul 06.00 |
@@ -226,10 +231,22 @@ Di prototype, jeda loader adalah simulasi (aksi berjalan instan di browser). Di 
 Prototype adalah Progressive Web App: setelah dibuka sekali saat online, aplikasi tersimpan di perangkat dan bisa dibuka tanpa sinyal, termasuk dipasang ke layar utama tablet.
 
 - **Pendaftaran.** Skrip di akhir `asthara-sis-prototype-synetica.html` mendaftarkan `sw.js` (tidak berjalan di `file://`) dan meneruskan status ke aplikasi lewat `window.__sisPwa` serta event `sis:pwa`, `sis:pwa-ready`, `sis:pwa-update`.
-- **Cache (`sw.js`).** Saat install, semua file aplikasi, React/htm dari unpkg, CSS + file font Google, ikon, dan 12 foto demo di-precache. HTML/JS/CSS memakai *network-first* (timeout 4 dtk), jadi saat online selalu versi terbaru dan saat offline dari cache. Gambar, font, dan CDN memakai *cache-first*. Request ber-`?ping` tidak disentuh service worker.
+- **Cache (`sw.js`).** Saat install, semua file aplikasi, React/htm (`vendor/`), CSS + file font Google, ikon, dan 12 foto demo di-precache. HTML/JS/CSS memakai *network-first* (timeout 4 dtk), jadi saat online selalu versi terbaru dan saat offline dari cache. Gambar dan font memakai *cache-first*. Request ber-`?ping` tidak disentuh service worker.
 - **Menambah file baru.** Tambahkan path-nya ke `SHELL` di `sw.js` dan naikkan `VERSION`. Cache lama otomatis dibersihkan saat versi baru aktif.
 - **Update.** Saat `sw.js` berubah, pengguna mendapat toast *Versi baru prototype tersedia → Muat ulang*. Tombol itu mengirim `SKIP_WAITING` lalu memuat ulang halaman. Browser juga memeriksa update setiap 30 menit.
 - **Deteksi koneksi** (`app-sis.js`). `offline = simOff || netOff`. `simOff` adalah saklar *Simulasi offline* (disimpan di `sis_offline_sim`). `netOff` adalah koneksi asli dan tidak disimpan: dibaca dari event `online`/`offline`, dicek ulang tiap 4 dtk, dan diverifikasi dengan probe `HEAD ./manifest.webmanifest?ping=…` tiap 15 dtk. Probe ini menangani kasus `navigator.onLine` bernilai `true` padahal tidak ada internet (sinyal lemah, WiFi tanpa akses). Saat koneksi kembali, antrean kiriman dikirim otomatis (kecuali simulasi masih aktif).
 - **Pasang aplikasi.** Bila browser mengirim `beforeinstallprompt`, menu akun (header & sidebar) dan Pusat panduan menampilkan **Pasang aplikasi**. Di iPad/iPhone, pemasangan lewat Safari → Bagikan → *Tambahkan ke Layar Utama* (dijelaskan di Pusat panduan).
 - **Menguji.** Buka lewat `http://` (server lokal atau Vercel), bukan `file://`. Di Chrome DevTools: tab *Application → Service workers / Manifest*, lalu centang *Offline* di tab *Network* dan muat ulang halaman.
+
+## Foto & GPS
+
+- **Penyimpanan (`sis-photos.js`).** Foto kamera dikompres (`photoMaxPx`, `photoQuality`) menjadi Blob JPEG dan disimpan di IndexedDB `sis-asthara` → store `photos` bersama metadata GPS. Data aplikasi, draft, dan antrean offline hanya memegang referensi `idb:<id>`, jadi localStorage tetap kecil (±0,9 MB) berapa pun jumlah fotonya. Saat boot, semua foto dimuat sebagai object URL sebelum aplikasi dirender (batas 4 dtk). Selain itu, foto data-URL lama dipindahkan otomatis dan foto yang tidak lagi dirujuk dihapus. Reset data demo mengosongkan store. Aplikasi meminta `navigator.storage.persist()` agar browser tidak menghapus foto saat disk menipis.
+- **Tanpa IndexedDB** (mis. mode privat tertentu), foto kembali ke data-URL. Bila localStorage penuh, pengguna mendapat peringatan, tidak lagi diganti diam-diam.
+- **GPS.** Saat foto diambil, `getPosition()` meminta lokasi perangkat (akurasi tinggi, timeout 10 dtk, posisi boleh dipakai ulang maks. 5 dtk). Butuh HTTPS atau localhost dan izin lokasi. Penilaian (`photoGps` di `sis-ui.js`):
+  - **titik proyek belum diatur** → info biru "GPS tercatat ±x m · titik proyek belum diatur";
+  - **jarak ke titik proyek − akurasi ≤ `siteRadiusM`** → hijau "Di area proyek";
+  - **lebih jauh** → merah "x km dari area proyek · ditandai", dan Review menampilkan catatan untuk QC Supervisor;
+  - **izin ditolak / tidak tersedia** → kuning "ditandai".
+- **Titik proyek.** Admin mengaturnya di *Assignment & parameter → Titik lokasi proyek*: tombol **Pakai lokasi saya** (sekali di gerbang proyek) atau isi lat/lng, plus radius area (default 500 m). Nilainya disimpan sebagai parameter `site` dan `siteRadiusM` dan tercatat di audit log. Koordinat patok per unit (`gpsRadiusM`) menyusul dari master data produksi.
+- **Foto contoh** (`assets/site-photos`) tetap memakai GPS simulasi (foto 07 tanpa GPS, foto 11 jauh dari patok) supaya alur "ditandai" bisa didemokan di kantor.
 

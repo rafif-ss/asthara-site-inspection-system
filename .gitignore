@@ -5,6 +5,9 @@ asthara-sis-prototype (1).html
 _extract-catalog.mjs
 _legacy/
 
+# Hasil uji (screenshot)
+tests/output/
+
 # Umum
 node_modules/
 .DS_Store

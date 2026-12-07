@@ -416,6 +416,7 @@
           <span className="help-card__ic"><${Icon} n="wifiOff" s=${16} /></span>
           <div className="stack" style=${{ gap: '6px', flex: 1, minWidth: 0 }}>
             <span>${(window.__sisPwa || {}).ready || (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'Aplikasi sudah tersimpan di perangkat ini dan bisa dibuka tanpa sinyal.' : 'Buka prototype sekali saat online; setelah itu aplikasi tersimpan di perangkat dan bisa dibuka tanpa sinyal.'} Kiriman inspeksi saat offline masuk antrean dan dikirim otomatis begitu sinyal kembali.</span>
+            ${SIS.photos && SIS.photos.available ? html`<span className="muted">Foto di perangkat ini: ${SIS.photos.stats().count} foto · ${(SIS.photos.stats().bytes / 1048576).toFixed(1).replace('.', ',')} MB (IndexedDB).</span>` : null}
             <ul className="help-pwa__l">
               <li><b>Android / Chrome / Edge:</b> menu akun → <b>Pasang aplikasi</b>, atau menu browser ⋮ → <b>Instal aplikasi</b>.</li>
               <li><b>iPad / iPhone (Safari):</b> tombol Bagikan → <b>Tambahkan ke Layar Utama</b>.</li>
