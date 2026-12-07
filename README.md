@@ -89,5 +89,6 @@ Persona: Bayu & Rina (Inspector), Sari & Agus (QC Supervisor), Dimas (HSE Office
 | `sis-pages-docs.js` | Permit vault, SPK, Status termin, HSE kontraktor, Laporan, Notifikasi, cetak defect |
 | `sis-pages-admin.js` | Tipe rumah & template, Sinkronisasi, Assignment & parameter, Users, Audit, Panduan demo |
 | `sis-tour.js` | Onboarding interaktif per persona & Pusat panduan |
+| `sw.js`, `manifest.webmanifest`, `assets/pwa/` | PWA: cache offline, manifest & ikon aplikasi |
 | `app-sis.js` | Login (preview persona), sidebar, topbar, pencarian Ctrl K, antrean offline, router, pemicu onboarding |
 | `vercel.json`, `.vercelignore` | Konfigurasi deploy statis Vercel |

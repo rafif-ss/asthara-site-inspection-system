@@ -93,7 +93,7 @@
   /* ——————————————————— Sidebar ———————————————————
      Urutan: brand → project (township) → menu utama → modul → kartu pengguna (menu akun & keluar).
      Bisa diciutkan menjadi ikon saja di laptop (tombol di header); di ponsel tetap berupa drawer. */
-  function Sidebar({ route, go, user, counts, open, onClose, collapsed, onAccount, onLogout, onHelp }) {
+  function Sidebar({ route, go, user, counts, open, onClose, collapsed, onAccount, onLogout, onHelp, onInstall }) {
     const can = core.can;
     const db = core.db;
     const [um, setUm] = useState(false);
@@ -175,6 +175,7 @@
             <button type="button" className="sb-pop__i" role="menuitem" onClick=${() => { closeMenus(); onAccount('security'); }}><${Icon} n="key" s=${16} /><span>Keamanan & password</span></button>
             <div className="sb-pop__sep"></div>
             <button type="button" className="sb-pop__i" role="menuitem" onClick=${() => { closeMenus(); onHelp(); }}><${Icon} n="help" s=${16} /><span>Pusat panduan</span></button>
+            ${onInstall ? html`<button type="button" className="sb-pop__i" role="menuitem" onClick=${() => { closeMenus(); onInstall(); }}><${Icon} n="download" s=${16} /><span>Pasang aplikasi</span></button>` : null}
             <button type="button" className="sb-pop__i is-bad" role="menuitem" onClick=${() => { closeMenus(); onLogout(); }}><${Icon} n="logout" s=${16} /><span>Keluar</span></button>
           </div>` : null}
           <button type="button" className="as-sidebar__user" title=${tip(user.name + ' · akun')} aria-expanded=${um} aria-haspopup="menu" onClick=${() => { setPm(false); setUm(!um); }}>
@@ -386,14 +387,56 @@
     const [help, setHelp] = useState(false);
     const silentSwitch = useRef(false);
     const [toasts, setToasts] = useState([]);
-    const [offline, setOfflineState] = useState(() => { try { return localStorage.getItem('sis_offline_sim') === '1'; } catch (e) { return false; } });
+    /* offline = simulasi (saklar, disimpan) ATAU koneksi perangkat benar-benar putus (navigator.onLine, tidak disimpan) */
+    const [simOff, setSimOff] = useState(() => { try { return localStorage.getItem('sis_offline_sim') === '1'; } catch (e) { return false; } });
+    const [netOff, setNetOff] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+    const offline = simOff || netOff;
+    /* PWA: status dari skrip pendaftaran service worker di HTML (window.__sisPwa) */
+    const [pwa, setPwa] = useState(() => Object.assign({}, g.__sisPwa || {}));
     const [, setOutboxV] = useState(0);
     const contentRef = useRef(null);
+    /* koneksi asli: event online/offline + cek ulang berkala (beberapa perangkat telat mengirim event) */
+    const netRef = useRef(netOff);
     useEffect(() => {
-      const on = () => setOffline(false), off = () => setOffline(true);
+      const apply = (isOff) => {
+        if (netRef.current === isOff) return;
+        netRef.current = isOff; setNetOff(isOff);
+        let sim = false; try { sim = localStorage.getItem('sis_offline_sim') === '1'; } catch (e) { /* abaikan */ }
+        if (isOff) toast('Perangkat offline. Aplikasi tetap bisa dipakai; kiriman inspeksi disimpan di perangkat.', 'ink', { duration: 6000 });
+        else { toast('Koneksi kembali' + (sim ? '. Simulasi offline masih aktif.' : '.'), 'ok'); if (!sim) setTimeout(syncOutbox, 300); }
+      };
+      /* probe: navigator.onLine bisa "true" padahal tidak ada internet (sinyal lemah, WiFi tanpa akses).
+         Request kecil ini melewati cache & service worker (?ping), jadi gagal = benar-benar offline. */
+      let probing = false;
+      const probe = () => {
+        if (navigator.onLine === false) { apply(true); return; }
+        if (location.protocol === 'file:' || probing || document.visibilityState === 'hidden') return;
+        probing = true;
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const t = setTimeout(() => { if (ctl) ctl.abort(); }, 5000);
+        fetch('./manifest.webmanifest?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+          .then(() => apply(false), () => apply(true))
+          .then(() => { clearTimeout(t); probing = false; });
+      };
+      const on = () => probe(), off = () => apply(true);
+      probe();
+      const poll = setInterval(() => { if (navigator.onLine === false) apply(true); }, 4000);
+      const slow = setInterval(probe, 15000);
       window.addEventListener('online', on); window.addEventListener('offline', off);
-      return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
-    });
+      return () => { clearInterval(poll); clearInterval(slow); window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+    }, []);
+    useEffect(() => {
+      const sync = () => setPwa(Object.assign({}, g.__sisPwa || {}));
+      const ready = () => {
+        sync();
+        try { if (localStorage.getItem('sis_pwa_ready') === '1') return; localStorage.setItem('sis_pwa_ready', '1'); } catch (e) { /* abaikan */ }
+        toast('Aplikasi siap dipakai offline. Setelah ini SIS tetap bisa dibuka tanpa sinyal di perangkat ini.', 'ok', { duration: 7000 });
+      };
+      const update = () => { sync(); toast('Versi baru prototype tersedia.', 'ink', { duration: 20000, action: { label: 'Muat ulang', fn: applyUpdate } }); };
+      window.addEventListener('sis:pwa', sync); window.addEventListener('sis:pwa-ready', ready); window.addEventListener('sis:pwa-update', update);
+      if (g.__sisPwa && g.__sisPwa.update) update();
+      return () => { window.removeEventListener('sis:pwa', sync); window.removeEventListener('sis:pwa-ready', ready); window.removeEventListener('sis:pwa-update', update); };
+    }, []);
 
     useEffect(() => {
       const h = () => { if (location.hash === lastHash.current) return; lastHash.current = location.hash; setLoc(parseHash()); setFindingId(null); setStage(null); };
@@ -454,9 +497,30 @@
       toast('Sinkronisasi antrean offline: ' + okN + ' terkirim' + (mine.length - okN ? ', ' + (mine.length - okN) + ' gagal (lihat Inspeksi saya)' : '') + '.', mine.length - okN ? 'bad' : 'ok');
     }
     function setOffline(v) {
-      setOfflineState(v);
+      setSimOff(v);
       try { localStorage.setItem('sis_offline_sim', v ? '1' : '0'); } catch (e) { /* ignore */ }
-      if (!v) setTimeout(syncOutbox, 50);
+      if (!v && !netOff) setTimeout(syncOutbox, 50);
+    }
+    function trySync() {
+      if (netOff) { toast('Belum ada koneksi. Antrean dikirim otomatis begitu sinyal kembali.', 'ink'); return; }
+      runNet('net', syncOutbox, 700);
+    }
+    function applyUpdate() {
+      const P = g.__sisPwa || {};
+      const w = P.update && P.update.waiting;
+      if (!w) { location.reload(); return; }
+      P.reloading = true;
+      w.postMessage({ type: 'SKIP_WAITING' });
+    }
+    function installApp() {
+      const P = g.__sisPwa || {};
+      if (!P.prompt) { setHelp(true); return; }
+      P.prompt.prompt();
+      P.prompt.userChoice.then(c => {
+        P.prompt = null; setPwa(Object.assign({}, P));
+        toast(c && c.outcome === 'accepted' ? 'Asthara SIS dipasang di perangkat ini.' : 'Pemasangan dibatalkan. Bisa dipasang kapan saja dari menu akun.', c && c.outcome === 'accepted' ? 'ok' : 'ink');
+      });
+      setMenu(false);
     }
     function switchUser(id, silent) {
       if (silent) silentSwitch.current = true;
@@ -509,7 +573,7 @@
       setTour(null);
       toast(status === 'done' ? 'Panduan selesai. Ulangi kapan saja lewat tombol ? di kanan atas.' : 'Panduan ditutup. Buka lagi kapan saja lewat tombol ? di kanan atas.', status === 'done' ? 'ok' : 'ink');
     };
-    const ctx = { db, d, user, route: loc.route, rid: loc.rid, ropts: loc.ropts, go, toast, openFinding, openStage, openModal, switchUser, unitFilter, setUnitFilter, offline, setOffline, outbox: myOutbox, enqueue, dequeue, syncOutbox, startTour, openHelp: () => setHelp(true) };
+    const ctx = { db, d, user, route: loc.route, rid: loc.rid, ropts: loc.ropts, go, toast, openFinding, openStage, openModal, switchUser, unitFilter, setUnitFilter, offline, netOff, simOff, setOffline, outbox: myOutbox, pwa, installApp, enqueue, dequeue, syncOutbox, startTour, openHelp: () => setHelp(true) };
 
     const rejectedRows = db.rejectedRows.length;
     const blocksAll = db.clusters.reduce((a, c) => a.concat(c.blocks.map(b => c.id + '-' + b)), []);
@@ -565,7 +629,7 @@
 
     return html`<${AppCtx.Provider} value=${ctx}>
       <div className="app">
-        <${Sidebar} route=${r} go=${go} user=${user} counts=${counts} open=${nav} onClose=${() => setNav(false)} collapsed=${collapsed} onAccount=${(tab, focus) => { setNav(false); setAccount({ tab, focus, key: Date.now() }); }} onLogout=${logout} onHelp=${() => { setNav(false); setHelp(true); }} />
+        <${Sidebar} route=${r} go=${go} user=${user} counts=${counts} open=${nav} onClose=${() => setNav(false)} collapsed=${collapsed} onAccount=${(tab, focus) => { setNav(false); setAccount({ tab, focus, key: Date.now() }); }} onLogout=${logout} onHelp=${() => { setNav(false); setHelp(true); }} onInstall=${pwa.prompt ? installApp : null} />
         <div className="main">
           <header className="topbar">
             <button type="button" className="icon-btn side-toggle" aria-label=${collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'} title=${collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'} aria-pressed=${collapsed} onClick=${toggleSidebar}><span className="st-desk"><${Icon} n=${collapsed ? 'panelRight' : 'panelLeft'} s=${20} /></span><span className="st-mob"><${Icon} n="menu" s=${20} /></span></button>
@@ -578,7 +642,7 @@
               <button type="button" className="top-search" onClick=${() => { setBell(false); setMenu(false); setSearch(true); }} aria-label="Cari">
                 <${Icon} n="search" s=${16} /><span>Cari unit, temuan, SPK…</span><kbd>${isMac ? '⌘K' : 'Ctrl K'}</kbd>
               </button>
-              ${offline || myOutbox.length ? html`<button type="button" className=${'netchip' + (offline ? ' is-off' : '')} title=${offline ? 'Simulasi offline aktif · klik untuk kembali online' : 'Kirim antrean offline'} disabled=${!!netBusy} onClick=${() => (offline ? setOffline(false) : runNet('net', syncOutbox, 700))}>${netBusy ? html`<${Trio} label="Mengirim antrean" /><span>Mengirim…</span>` : html`<${Icon} n=${offline ? 'wifiOff' : 'cloud'} s=${14} /><span>${offline ? 'Offline' : 'Sinkronkan'}${myOutbox.length ? ' · ' + myOutbox.length : ''}</span>`}</button>` : null}
+              ${offline || myOutbox.length ? html`<button type="button" className=${'netchip' + (offline ? ' is-off' : '')} title=${netOff ? 'Perangkat tidak terhubung internet · antrean dikirim otomatis saat sinyal kembali' : offline ? 'Simulasi offline aktif · klik untuk kembali online' : 'Kirim antrean offline'} disabled=${!!netBusy} onClick=${() => (netOff ? trySync() : offline ? setOffline(false) : trySync())}>${netBusy ? html`<${Trio} label="Mengirim antrean" /><span>Mengirim…</span>` : html`<${Icon} n=${offline ? 'wifiOff' : 'cloud'} s=${14} /><span>${offline ? 'Offline' : 'Sinkronkan'}${myOutbox.length ? ' · ' + myOutbox.length : ''}</span>`}</button>` : null}
               <button type="button" className="simchip" onClick=${() => setDemo(true)} title="Panduan demo & tanggal simulasi"><${Icon} n="calendar" s=${14} /><span>${U.fmtDate(db.today)}</span><span className="simchip__tag">Demo</span></button>
               ${canInspect ? html`<button type="button" className="as-btn as-btn--primary as-btn--sm top-cta" onClick=${() => go('inspect')}><${Icon} n="camera" /> Inspeksi</button>` : null}
               <button type="button" className="icon-btn has-border help-btn" data-tour="help" aria-label="Pusat panduan" title="Pusat panduan · ulangi tur (tombol ?)" onClick=${() => { setBell(false); setMenu(false); setHelp(true); }}><${Icon} n="help" s=${18} /></button>
@@ -620,6 +684,7 @@
                     <button type="button" role="menuitem" className="up-act" onClick=${() => startTour()}><span className="up-act__i"><${Icon} n="help" s=${16} /></span>Ulangi tur</button>
                     <button type="button" role="menuitem" className="up-act" onClick=${() => { setMenu(false); setAccount({ tab: 'profile', key: Date.now() }); }}><span className="up-act__i"><${Icon} n="user" s=${16} /></span>Akun saya</button>
                   </div>
+                  ${pwa.prompt ? html`<button type="button" role="menuitem" className="up-install" onClick=${installApp}><span className="up-act__i"><${Icon} n="download" s=${16} /></span><span><b>Pasang aplikasi</b><span>Buka dari layar utama, tetap jalan tanpa sinyal</span></span></button>` : null}
                   <button type="button" role="menuitem" className="up-out" onClick=${logout}><${Icon} n="logout" s=${16} /><span>Keluar</span></button>
                 </div>` : null}
               </div>
@@ -638,7 +703,7 @@
         ${ModalCmp ? html`<${ModalCmp} props=${modal.props} onClose=${() => setModal(null)} />` : null}
         ${demo ? html`<${P.DemoModal} onClose=${() => setDemo(false)} />` : null}
         ${search ? html`<${SearchPalette} onClose=${() => setSearch(false)} go=${go} openFinding=${openFinding} />` : null}
-        ${help ? html`<${SIS.tour.HelpCenter} onClose=${() => setHelp(false)} onStart=${startTour} switchUser=${switchUser} toast=${toast} openDemo=${() => { setHelp(false); setDemo(true); }} />` : null}
+        ${help ? html`<${SIS.tour.HelpCenter} onClose=${() => setHelp(false)} onStart=${startTour} switchUser=${switchUser} toast=${toast} openDemo=${() => { setHelp(false); setDemo(true); }} onInstall=${pwa.prompt ? () => { setHelp(false); installApp(); } : null} />` : null}
         ${account ? html`<${AccountModal} key=${account.key} tab=${account.tab} focus=${account.focus} onClose=${() => setAccount(null)} toast=${toast} onLogout=${logout} />` : null}
         ${tour ? html`<${SIS.tour.Tour} key=${tour.key} persona=${tour.persona} go=${go} loc=${loc} onEnd=${endTour} />` : null}
         <${Toasts} items=${toasts} dismiss=${dismiss} />
