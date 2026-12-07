@@ -28,6 +28,7 @@ React 18.3.1 (UMD dari unpkg) dan htm 3.1.1 dipakai untuk JSX tanpa compiler, di
 | `sis-tour.js` | Onboarding interaktif per persona & Pusat panduan |
 | `app-sis.js` | Login persona, sidebar per permission, topbar, pencarian Ctrl K, antrean offline, router, pemicu onboarding |
 | `sis.css` | Gaya aplikasi di atas design system, responsif hingga ponsel |
+| `sw.js`, `manifest.webmanifest`, `assets/pwa/` | PWA: service worker (cache offline), manifest aplikasi, ikon 192/512 & maskable |
 | `vercel.json`, `.vercelignore` | Konfigurasi deploy statis |
 | `docs/` | Dokumentasi ini |
 
@@ -163,7 +164,8 @@ Bila seed atau schema diubah, naikkan versi kunci `sis_asthara_db_v*` di `sis-co
 
 1. Import repo di Vercel dengan Framework Preset **Other**. Kosongkan Build Command dan Output Directory.
 2. `vercel.json` mengarahkan `/` ke halaman prototype dan mematikan cache lama untuk file JS/CSS/HTML, sehingga pembaruan langsung terlihat.
-3. `.vercelignore` membuang materi sumber (zip design system, xlsx, prototype lama, `_legacy/`) dan `docs/` dari deploy.
+3. `vercel.json` juga menyajikan `sw.js` tanpa cache (supaya versi baru service worker cepat terbaca) dan `manifest.webmanifest` dengan content-type yang benar.
+4. `.vercelignore` membuang materi sumber (zip design system, xlsx, prototype lama, `_legacy/`) dan `docs/` dari deploy.
 
 Lewat CLI: `vercel` untuk preview, atau `vercel --prod`.
 
@@ -191,7 +193,7 @@ localStorage.setItem('sis_onboarding_v1', JSON.stringify({ auto: false, users: {
 | Login | Pilih persona tanpa password | SSO Asthara (Keycloak) dengan paket permission per peran |
 | SPK & unit | Sync & import CSV disimulasikan | Job malam ke sistem SPK/master unit Asthara, template import Excel resmi |
 | Foto | Dikompres & disimpan di browser, GPS disimulasikan | Object storage (mis. S3), unggah bertahap di latar belakang, EXIF GPS asli, kompresi yang menjaga retak rambut & beda warna |
-| Offline | Antrean di localStorage, saklar simulasi | PWA/service worker atau Android companion untuk tablet 7", antrean tahan restart, penanganan konflik sinkron |
+| Offline | PWA: aplikasi bisa dibuka & dipakai tanpa sinyal, antrean kiriman di localStorage, deteksi koneksi asli + saklar simulasi | Antrean di IndexedDB dengan background sync, unggah foto bertahap, penanganan konflik sinkron; Android companion bila tablet butuh fitur native |
 | Notifikasi | Kotak notifikasi di aplikasi | Email dan/atau WhatsApp sesuai keputusan, PDF defect list |
 | Job harian | Dipicu manual (majukan tanggal) | Scheduler server pukul 06.00 |
 | Onboarding | Status tur di localStorage | Status tur di profil pengguna (server), analitik langkah yang sering dilewati |
@@ -218,4 +220,16 @@ Diambil dari Asthara Design System (`components/loader/loader.css`, `components/
 | Eightcellent | Kartu Status sinkronisasi selama sync berjalan |
 
 Di prototype, jeda loader adalah simulasi (aksi berjalan instan di browser). Di produksi, loader yang sama dipasang pada request API yang sebenarnya.
+
+## PWA & mode offline
+
+Prototype adalah Progressive Web App: setelah dibuka sekali saat online, aplikasi tersimpan di perangkat dan bisa dibuka tanpa sinyal, termasuk dipasang ke layar utama tablet.
+
+- **Pendaftaran.** Skrip di akhir `asthara-sis-prototype-synetica.html` mendaftarkan `sw.js` (tidak berjalan di `file://`) dan meneruskan status ke aplikasi lewat `window.__sisPwa` serta event `sis:pwa`, `sis:pwa-ready`, `sis:pwa-update`.
+- **Cache (`sw.js`).** Saat install, semua file aplikasi, React/htm dari unpkg, CSS + file font Google, ikon, dan 12 foto demo di-precache. HTML/JS/CSS memakai *network-first* (timeout 4 dtk), jadi saat online selalu versi terbaru dan saat offline dari cache. Gambar, font, dan CDN memakai *cache-first*. Request ber-`?ping` tidak disentuh service worker.
+- **Menambah file baru.** Tambahkan path-nya ke `SHELL` di `sw.js` dan naikkan `VERSION`. Cache lama otomatis dibersihkan saat versi baru aktif.
+- **Update.** Saat `sw.js` berubah, pengguna mendapat toast *Versi baru prototype tersedia → Muat ulang*. Tombol itu mengirim `SKIP_WAITING` lalu memuat ulang halaman. Browser juga memeriksa update setiap 30 menit.
+- **Deteksi koneksi** (`app-sis.js`). `offline = simOff || netOff`. `simOff` adalah saklar *Simulasi offline* (disimpan di `sis_offline_sim`). `netOff` adalah koneksi asli dan tidak disimpan: dibaca dari event `online`/`offline`, dicek ulang tiap 4 dtk, dan diverifikasi dengan probe `HEAD ./manifest.webmanifest?ping=…` tiap 15 dtk. Probe ini menangani kasus `navigator.onLine` bernilai `true` padahal tidak ada internet (sinyal lemah, WiFi tanpa akses). Saat koneksi kembali, antrean kiriman dikirim otomatis (kecuali simulasi masih aktif).
+- **Pasang aplikasi.** Bila browser mengirim `beforeinstallprompt`, menu akun (header & sidebar) dan Pusat panduan menampilkan **Pasang aplikasi**. Di iPad/iPhone, pemasangan lewat Safari → Bagikan → *Tambahkan ke Layar Utama* (dijelaskan di Pusat panduan).
+- **Menguji.** Buka lewat `http://` (server lokal atau Vercel), bukan `file://`. Di Chrome DevTools: tab *Application → Service workers / Manifest*, lalu centang *Offline* di tab *Network* dan muat ulang halaman.
 

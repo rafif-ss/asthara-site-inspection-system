@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2e2f3b">
+<meta name="description" content="Asthara Site Inspection System: progres, quality, HSE, dan permit per unit.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Asthara SIS">
 <title>Asthara Site Inspection System · Synetica</title>
 <link rel="icon" href="./asthara-design-system-and-components/asthara-design-system-and-components/favicon/favicon-32x32.png">
 <link rel="stylesheet" href="./asthara-design-system-and-components/asthara-design-system-and-components/foundation/asthara.css">
@@ -46,5 +53,32 @@
 <script src="./sis-pages-admin.js"></script>
 <script src="./sis-tour.js"></script>
 <script src="./app-sis.js"></script>
+<script>
+  /* PWA: daftarkan service worker (tidak berjalan di file://) dan teruskan status ke aplikasi lewat event window. */
+  (function () {
+    var w = window, P = w.__sisPwa = w.__sisPwa || { prompt: null, ready: false, update: null, installed: false, reloading: false };
+    function fire(n) { try { w.dispatchEvent(new Event(n)); } catch (e) { /* abaikan */ } }
+    w.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); P.prompt = e; fire('sis:pwa'); });
+    w.addEventListener('appinstalled', function () { P.prompt = null; P.installed = true; fire('sis:pwa'); });
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    w.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        function waitFor(sw) {
+          if (!sw) return;
+          sw.addEventListener('statechange', function () {
+            if (sw.state !== 'installed') return;
+            if (navigator.serviceWorker.controller) { P.update = reg; fire('sis:pwa-update'); }
+            else { P.ready = true; fire('sis:pwa-ready'); }
+          });
+        }
+        if (reg.waiting && navigator.serviceWorker.controller) { P.update = reg; fire('sis:pwa-update'); }
+        waitFor(reg.installing);
+        reg.addEventListener('updatefound', function () { waitFor(reg.installing); });
+        setInterval(function () { reg.update().catch(function () {}); }, 30 * 60 * 1000);
+      }).catch(function (err) { console.warn('[SIS] service worker gagal didaftarkan', err); });
+      navigator.serviceWorker.addEventListener('controllerchange', function () { if (P.reloading) location.reload(); });
+    });
+  })();
+</script>
 </body>
 </html>

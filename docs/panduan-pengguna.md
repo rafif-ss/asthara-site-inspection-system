@@ -96,6 +96,16 @@ Setiap perubahan tercatat di Audit log (`user_access`, `pack_change`). Di produk
 
 Kontraktor belum punya akses input di tahap ini. Perbaikan dicatat oleh inspector atas nama kontraktor.
 
+## Pakai offline & pasang di tablet
+
+Buka prototype sekali saat ada internet. Setelah muncul pesan **Aplikasi siap dipakai offline**, SIS tersimpan di perangkat dan bisa dibuka lagi tanpa sinyal.
+
+- **Saat sinyal hilang**, chip **Offline** muncul di header dan bar di halaman Inspeksi menampilkan *Tidak ada sinyal*. Inspeksi tetap bisa diisi lengkap dengan foto; kiriman masuk antrean di perangkat.
+- **Saat sinyal kembali**, antrean dikirim otomatis dan muncul pesan jumlah kiriman yang terkirim.
+- **Pasang ke layar utama.** Android/Chrome/Edge: menu akun → **Pasang aplikasi** (atau menu browser ⋮ → *Instal aplikasi*). iPad/iPhone: Safari → Bagikan → **Tambahkan ke Layar Utama**.
+- **Versi baru.** Bila prototype diperbarui, muncul pesan **Versi baru prototype tersedia**; klik **Muat ulang**.
+- Saklar **Simulasi offline** tetap tersedia untuk demo tanpa harus mematikan internet.
+
 ## Onboarding interaktif
 
 Setiap pengguna yang pertama kali masuk langsung mendapat tur sesuai perannya. Tur menyorot elemen asli di layar dan berpindah halaman sendiri, sehingga pengguna melihat alur kerjanya secara langsung. Data tidak berubah selama tur.

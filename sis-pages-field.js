@@ -153,12 +153,12 @@
   }
 
   function OfflineBar() {
-    const { offline, setOffline, outbox, syncOutbox } = useApp();
+    const { offline, netOff, simOff, setOffline, outbox, syncOutbox } = useApp();
     return html`<div className=${'offbar' + (offline ? ' is-off' : '')}>
       <${Icon} n=${offline ? 'wifiOff' : 'cloud'} s=${14} />
-      <span className="offbar__t">${offline ? 'Offline · kiriman disimpan di perangkat' : 'Online'}${outbox.length ? ' · ' + outbox.length + ' antrean' : ''}</span>
+      <span className="offbar__t">${netOff ? 'Tidak ada sinyal · kiriman disimpan di perangkat' : offline ? 'Offline (simulasi) · kiriman disimpan di perangkat' : 'Online'}${outbox.length ? ' · ' + outbox.length + ' antrean' : ''}</span>
       ${!offline && outbox.length ? html`<button type="button" className="linkish" onClick=${syncOutbox}>Sinkronkan</button>` : null}
-      <label className="offbar__sw" title="Simulasi kehilangan sinyal di lapangan"><input type="checkbox" checked=${offline} onChange=${e => setOffline(e.target.checked)} /> Simulasi offline</label>
+      <label className="offbar__sw" title="Simulasi kehilangan sinyal di lapangan"><input type="checkbox" checked=${!!simOff} onChange=${e => setOffline(e.target.checked)} /> Simulasi offline</label>
     </div>`;
   }
 

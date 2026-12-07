@@ -1050,3 +1050,16 @@ body, button, input, select, textarea { font-variant-numeric: lining-nums; font-
 .route-load { position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; border-radius: 0; pointer-events: none; animation: load-status-in 120ms ease-out forwards; }
 .route-load::before { animation-duration: 900ms; }
 @media (prefers-reduced-motion: reduce) { .load-status { animation: none; opacity: 1; } .sis-boot--page { transition: none; } }
+
+/* ——————————————————— v11 · PWA: pasang aplikasi ——————————————————— */
+.up-install { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--as-gold-soft); border-radius: 10px; background: var(--as-gold-tint); color: var(--as-ink); text-align: left; cursor: pointer; flex: none; transition: background 120ms ease, border-color 120ms ease; }
+.up-install:hover { background: #f6e6d2; border-color: var(--as-gold); }
+.up-install .up-act__i { background: #fff; color: var(--as-gold-deep); flex: none; }
+.up-install > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.up-install b { font: 700 13px/1.2 var(--as-font-body); }
+.up-install > span:last-child > span { font-size: 11.5px; color: var(--as-ink-soft); }
+/* mode standalone (dipasang): beri ruang notch iOS */
+@media (display-mode: standalone) { .topbar { padding-top: env(safe-area-inset-top); height: calc(60px + env(safe-area-inset-top)); } }
+.help-pwa { display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--as-line); border-radius: 12px; background: #fff; font-size: 13px; line-height: 1.45; }
+.help-pwa__l { margin: 0; padding-left: 18px; color: var(--as-ink-soft); font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+@media (max-width: 640px) { .help-pwa { flex-direction: column; } }

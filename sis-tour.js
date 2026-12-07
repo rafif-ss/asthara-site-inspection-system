@@ -380,7 +380,7 @@
 
   /* ——————————————————— Pusat panduan ——————————————————— */
   const STATUS_LABEL = { done: ['Selesai', 'ok'], skipped: ['Dilewati', 'wait'] };
-  function HelpCenter({ onClose, onStart, switchUser, openDemo, toast }) {
+  function HelpCenter({ onClose, onStart, switchUser, openDemo, toast, onInstall }) {
     const user = core.user();
     const [, force] = useState(0);
     const st = load();
@@ -408,6 +408,20 @@
             <span className="stack" style=${{ gap: '2px', minWidth: 0, flex: 1 }}><b>${t.label}</b><span className="muted">${t.desc}</span><span className="help-card__who">${u ? 'sebagai ' + u.name : ''}${s ? ' · ' + STATUS_LABEL[s.status][0].toLowerCase() : ''}</span></span>
             <${Icon} n="play" s=${14} />
           </button>`; })}
+        </div>
+      </div>
+      <div className="help-sec">
+        <span className="cap">Pakai offline & pasang di tablet</span>
+        <div className="help-pwa">
+          <span className="help-card__ic"><${Icon} n="wifiOff" s=${16} /></span>
+          <div className="stack" style=${{ gap: '6px', flex: 1, minWidth: 0 }}>
+            <span>${(window.__sisPwa || {}).ready || (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'Aplikasi sudah tersimpan di perangkat ini dan bisa dibuka tanpa sinyal.' : 'Buka prototype sekali saat online; setelah itu aplikasi tersimpan di perangkat dan bisa dibuka tanpa sinyal.'} Kiriman inspeksi saat offline masuk antrean dan dikirim otomatis begitu sinyal kembali.</span>
+            <ul className="help-pwa__l">
+              <li><b>Android / Chrome / Edge:</b> menu akun → <b>Pasang aplikasi</b>, atau menu browser ⋮ → <b>Instal aplikasi</b>.</li>
+              <li><b>iPad / iPhone (Safari):</b> tombol Bagikan → <b>Tambahkan ke Layar Utama</b>.</li>
+            </ul>
+          </div>
+          ${onInstall ? html`<button type="button" className="as-btn as-btn--secondary as-btn--sm" onClick=${onInstall}><${Icon} n="download" /> Pasang aplikasi</button>` : null}
         </div>
       </div>
       <div className="help-sec help-opts">
