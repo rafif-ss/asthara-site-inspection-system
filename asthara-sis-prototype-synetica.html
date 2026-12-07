@@ -12,10 +12,27 @@
 <link rel="stylesheet" href="./asthara-design-system-and-components/asthara-design-system-and-components/components/button/button.css">
 <link rel="stylesheet" href="./asthara-design-system-and-components/asthara-design-system-and-components/components/tabs/tabs.css">
 <link rel="stylesheet" href="./asthara-design-system-and-components/asthara-design-system-and-components/components/stepper/stepper.css">
+<link rel="stylesheet" href="./asthara-design-system-and-components/asthara-design-system-and-components/components/loader/loader.css">
+<link rel="stylesheet" href="./asthara-design-system-and-components/asthara-design-system-and-components/components/app-boot/app-boot.css">
 <link rel="stylesheet" href="./sis.css">
 </head>
 <body>
-<div id="root"><div style="display:flex;height:100vh;align-items:center;justify-content:center;font-family:sans-serif;color:#6b6859">Memuat Asthara SIS…</div></div>
+<!-- App boot (Asthara Design System · components/app-boot): tampil sampai React selesai dimuat dari CDN -->
+<div id="sis-boot" class="as-boot sis-boot sis-boot--page" role="status" aria-label="Memuat Site Inspection">
+  <div class="as-loader-mark as-loader-mark--lg" aria-hidden="true"><img src="./asthara-design-system-and-components/asthara-design-system-and-components/components/loader/asthara-mark.png" alt=""></div>
+  <p class="as-boot__name">Site Inspection</p>
+  <p class="as-boot__desc">Asthara Site Inspection System · progres, quality, HSE &amp; permit per unit</p>
+  <p class="load-status" id="sis-boot-status">Memuat aplikasi…</p>
+</div>
+<div id="root"></div>
+<script>
+  /* bila CDN React gagal dimuat, beri tahu di layar boot alih-alih berputar selamanya */
+  setTimeout(function () {
+    if (window.__SIS_BOOTED) return;
+    var s = document.getElementById('sis-boot-status');
+    if (s) { s.textContent = 'Aplikasi belum termuat. Periksa koneksi internet lalu muat ulang halaman.'; s.className = 'load-status is-bad'; }
+  }, 15000);
+</script>
 <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/htm@3.1.1/dist/htm.js"></script>
@@ -27,6 +44,7 @@
 <script src="./sis-pages-field.js"></script>
 <script src="./sis-pages-docs.js"></script>
 <script src="./sis-pages-admin.js"></script>
+<script src="./sis-tour.js"></script>
 <script src="./app-sis.js"></script>
 </body>
 </html>

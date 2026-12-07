@@ -1,59 +1,93 @@
 # Asthara Site Inspection System · prototype Synetica
 
-Prototype interaktif Asthara SIS sesuai **blueprint SIS** dan **user flow Phase 1** (24 langkah, dari SPK terbit sampai unit siap ST1). Semua aksi benar-benar mengubah data: progress, status 4 pilar, skor HSE, status permit, sinyal termin, dan kriteria siap ST1 dihitung ulang dari data yang sudah di-approve. Data tersimpan di localStorage browser, jadi tetap ada setelah refresh sampai di-reset.
+Prototype interaktif Asthara SIS. Dasarnya **blueprint SIS** dan **user flow Phase 1**, lalu disesuaikan dengan **hasil meeting klien** (v5). Semua aksi benar-benar mengubah data. Progress fisik, progress diakui, status permit, skor HSE per kontraktor, status termin per SPK, dan kesiapan ST1 dihitung ulang dari data yang sudah di-approve. Data disimpan di localStorage browser dan bertahan setelah refresh sampai di-reset.
 
 ## Cara membuka
 
-Folder harus dilayani lewat HTTP (bukan `file://`):
+Folder harus dilayani lewat HTTP, bukan `file://`. Jalankan dari folder project:
 
 ```bash
-npx --yes serve -l 5178 "C:\laragon\www\Synetica\Asthara\SIS-asthara"
+npx --yes serve -l 5178
 ```
 
-Buka http://127.0.0.1:5178/asthara-sis-prototype-synetica.html. Butuh internet untuk React/htm dari CDN dan font Google. Design system, data, dan foto lokal.
+Lalu buka http://localhost:5178/asthara-sis-prototype-synetica.html. React/htm dan font Google dimuat dari CDN, jadi perlu koneksi internet. Design system, data, dan foto ada di folder lokal.
+
+## Dokumentasi lengkap
+
+Ada di folder [`docs/`](docs/README.md):
+
+- [Panduan pengguna](docs/panduan-pengguna.md): cara membuka, persona, onboarding, alur end-to-end, panduan per layar.
+- [Aturan bisnis](docs/aturan-bisnis.md): glosarium, perhitungan, hasil meeting, parameter, keputusan terbuka.
+- [Teknis](docs/teknis.md): arsitektur, data demo, deploy, cara menambah langkah onboarding, rekomendasi produksi.
+
+## Onboarding interaktif
+
+Saat sebuah akun pertama kali masuk, tur sesuai perannya muncul otomatis. Tur menyorot elemen asli di layar dengan tombol Lanjut / Kembali / Lewati, dan sebagian langkah meminta pengguna mengklik elemen yang disorot.
+
+Tur bisa diulang kapan saja lewat tombol **?** di topbar, tombol `?` di keyboard, atau menu pengguna › **Ulangi tur**. Pusat panduan juga bisa menjalankan tur peran lain dan me-reset status tur.
+
+## Deploy ke Vercel (preview)
+
+Project ini statis dan tidak perlu build. `vercel.json` mengarahkan `/` ke `asthara-sis-prototype-synetica.html`. `.vercelignore` dan `.gitignore` membuang materi sumber (zip, xlsx, prototype lama, `_legacy/`).
+
+- Lewat Git: import repo di Vercel dengan Framework Preset **Other**, Build Command dan Output Directory dikosongkan.
+- Lewat CLI: jalankan `vercel` di folder ini (preview) atau `vercel --prod`.
+
+> **Penting:** data demo tersimpan di localStorage **masing-masing browser**. Klien dan tim akan melihat aplikasi yang sama, tetapi datanya tidak tersinkron real-time. Aksi satu orang tidak terlihat oleh orang lain. Data bersama memerlukan backend, misalnya Supabase/Firebase atau API sendiri. Tombol **Reset data demo** ada di Panduan demo.
+
+## Penyesuaian hasil meeting (v5)
+
+| Hasil meeting | Di prototype |
+|---|---|
+| Tipe rumah menjadi prasyarat master inspeksi. Tahapan beda per desain, 21 tahap hanya contoh. | Admin › Tipe rumah & template: *Tambah tipe rumah* (dari template dasar), template berversi per tipe. Penempatan library desain menunggu koordinasi dengan Firman. |
+| SPK & unit ditarik tiap malam atau import Excel. | Admin › Sinkronisasi: *Sync sekarang* (simulasi job malam) dan import CSV/Excel. |
+| Permit semi-paralel dan **wajib beres sebelum inspeksi & pencatatan progres**. | Gate per blok × tahap. Tahap terkunci 🔒 di form inspeksi, Review, dan koreksi unit. Dokumen bisa diunggah langsung dari form. Setelah diverifikasi, semua unit yang tertahan terbuka. Ada tab *Menahan inspeksi* di Permit vault. Dokumen lama tetap berlaku selama penggantinya masih menunggu verifikasi. |
+| HSE paralel, terjadwal/mendadak, checklist berbobot, **skor per kontraktor**. | Inspeksi HSE terpisah: pilih kontraktor + area, Terjadwal/Mendadak, checklist berbobot per grup, skor live. Halaman *HSE kontraktor* menampilkan tren dan riwayat. |
+| Checklist kuantitas → % progres. Checklist quality + foto sebagai bukti. | Isi volume terpasang (m², m³, titik, dst.) lalu dihitung menjadi % per item WBS. Quality dan foto menjadi bukti. |
+| Penagihan **per SPK**, bergantung pada progres, defect, dan HSE. | Status termin per SPK beserta checklist syaratnya: progres diakui, batas Critical/Major, skor HSE kontraktor. Sertifikat QS dicatat per SPK. |
+| Defect list dari QC ke kontraktor, sebagian perlu dicetak. Email/WA belum diputuskan. | *Cetak daftar defect* per kontraktor/blok di halaman Temuan. Kanal notifikasi menjadi parameter (default: belum diputuskan). |
+| Pindah unit & tahap harus mudah. | Tombol ‹ › untuk unit (urut unit milik inspector) dan untuk tahap. Ada pilihan *Unit saya / Semua di blok* dan *Unit saya berikutnya* setelah kirim. |
+| Skala 300 → 600 → 1000 unit, inspector pegang 10–20 unit. | Seed berisi 300 unit (8 blok, 8 SPK). Admin › Assignment menampilkan beban per inspector dan bisa menugaskan rentang unit. |
+| Offline, tablet 7", foto cepat tapi detail tetap terlihat. | Mode offline (simulasi): kiriman masuk antrean perangkat dan otomatis tersinkron saat online. Kompresi foto bisa diatur (default 1600 px, kualitas 85%). |
+
+### Masih terbuka (dibuat bisa diatur, nilainya contoh)
+
+Semua nilai di bawah ada di **Admin › Assignment & parameter**:
+
+- **Pengaruh defect ke progres diakui.** Mode *hold* (default): tahap dengan defect Critical/Major terbuka diakui 0% sampai ditutup (severity yang menahan bisa dipilih). Mode lain: tetap diakui penuh. Progres fisik dan progres diakui selalu ditampilkan berdampingan.
+- **Syarat penagihan.** Maks Critical (0), maks Major (6), wajib lolos HSE (ya). Penagihan tidak mensyaratkan semua defect tertutup.
+- **HSE.** Ambang 75, jendela 30 hari, rumus A (rata-rata skor berbobot) atau B (100 − penalti temuan terbuka), bobot per item checklist, penalti per severity. Skala 0–100 dipakai sementara karena skala di meeting belum konsisten. Form HSE akan disesuaikan setelah contoh form dari klien diterima.
+- Due date temuan, SLA review, kanal notifikasi, kompresi foto, radius GPS, durasi undo.
 
 ## Jalur demo
 
-Klik chip **tanggal · DEMO** di topbar untuk membuka **Panduan demo**. Panduan ini berisi 24 langkah user flow. Setiap langkah otomatis berganti persona dan membuka layar yang tepat. Dari panel yang sama Anda bisa memajukan tanggal simulasi (memicu job 06.00: pengingat H-30/14/7, permit expired, temuan lewat due, eskalasi review) dan me-reset data demo.
+Klik chip **tanggal · DEMO** di topbar untuk membuka **Panduan demo** (7 fase, 21 langkah). Tiap langkah otomatis berganti persona dan membuka layar yang tepat. Dari panel yang sama tanggal simulasi bisa dimajukan (memicu job 06.00: pengingat permit H-30/14/7, permit expired yang mengunci tahap, temuan lewat due, SLA review, jadwal HSE) dan data demo bisa di-reset.
 
-Ringkasnya:
+Persona: Bayu & Rina (Inspector), Sari & Agus (QC Supervisor), Dimas (HSE Officer), Lestari (Permit Verifier), Hendra (Management), Maya (QS/Finance), Wahyu (Kontraktor), Putri (Admin).
 
-1. **Admin (Putri)** · Tipe rumah & template: ubah bobot draft v2 sampai Σ = 100%, lalu Publish. Sinkronisasi: *Sync sekarang* menarik SPK baru (24 unit Cempaka), atau import CSV. Assignment: tugaskan QC Supervisor ke blok baru.
-2. **Inspector (Bayu)** · Inspeksi lapangan: pilih unit, isi progress WBS, checklist quality (defect + severity), foto wajib dengan cek GPS, lalu Kirim. Konfirmasi unit sebelum kirim, lalu *Batalkan* dalam 10 detik bila salah unit. Data form tetap tersimpan.
-3. **HSE Officer (Dimas)** · inspeksi HSE: temuan menurunkan skor dan langsung berlaku.
-4. **QC Supervisor (Sari)** · Review queue per blok: approve (progress resmi naik, defect jadi temuan Open) atau tolak dengan alasan. Pintasan J/K/A/R, approve massal untuk inspeksi tanpa temuan, dan koreksi salah unit.
-5. **Temuan**: Open → Assigned (due date wajib untuk Critical) → Rectified (dicatat inspector atas nama kontraktor, foto wajib) → Re-inspeksi Pass/Fail. Fail menambah percobaan, 3x gagal dieskalasi ke Management.
-6. **Permit Verifier (Lestari)** · Permit vault: verifikasi dokumen dan isi tanggal expiry. Pengunggah tidak bisa memverifikasi dokumennya sendiri.
-7. **QS/Finance (Maya)** · Status termin: unit siap diajukan vs tertahan beserta penghambatnya. Catat sertifikat QS (diterbitkan di luar SIS).
-8. **Kontraktor (Wahyu)** · hanya melihat unit, temuan, dan notifikasi dari SPK miliknya.
+## Aturan bisnis
 
-## Aturan bisnis yang diterapkan (blueprint 3.3)
-
-- **Progress unit** = Σ(progress tahapan × bobot) / Σ bobot. Progress tahapan = rata-rata berbobot item WBS. Hanya inspeksi yang sudah di-approve yang dihitung, dan progress approved tidak bisa diturunkan dari lapangan.
-- **Quality per tahapan**: Critical bila ada temuan Critical terbuka, Warning bila ada Major/Minor terbuka, Pass bila sudah dicek tanpa temuan terbuka. Progress 100% dengan temuan terbuka berstatus *100% · temuan terbuka*.
-- **Skor HSE**: rumus A (kontrol Aman ÷ diperiksa × 100) atau B (100 − penalti temuan terbuka), bisa dipilih Admin. Ambang default 75.
-- **Permit per tahapan**: Complete / Pending / Expired dari dokumen blok. PTW untuk tahapan yang sudah selesai dianggap Closed.
-- **Sinyal termin** = progress ≥ batas termin SPK, skor HSE ≥ ambang, dan permit tahapan berjalan Complete. Temuan quality terbuka tidak menahan termin, tetapi menahan siap ST1.
-- **Siap ST1** = progress 100%, nol temuan quality & HSE terbuka, permit semua tahapan Complete, SLF Parsial blok terverifikasi. Push otomatis ke Handovery = Phase 2.
-- **Pemisahan tugas**: reviewer ≠ inspector, verifikator ≠ pengunggah. Scope per blok untuk Inspector dan QC Supervisor. Audit log mencatat setiap aksi.
+- **Gate permit**: tahap X di blok Y hanya bisa diinspeksi dan di-approve bila semua permit wajib tahap itu *Valid / Akan expired / Closed*.
+- **Progres fisik** = Σ(progres tahap × bobot) / Σ bobot, hanya dari inspeksi yang sudah di-approve. Progres approved tidak bisa diturunkan dari lapangan. **Progres diakui** mengikuti aturan defect di atas.
+- **Skor HSE** dihitung per kontraktor, dari semua inspeksi HSE di blok/SPK miliknya.
+- **Termin SPK** siap bila progres diakui ≥ batas termin berikutnya, Critical/Major ≤ batas, dan HSE ≥ ambang.
+- **Siap ST1** = progres 100%, nol defect quality terbuka, semua permit lengkap, SLF terverifikasi.
+- **Pemisahan tugas**: reviewer ≠ inspector, verifikator ≠ pengunggah. Scope per blok untuk Inspector/QC, scope SPK untuk kontraktor. Setiap aksi tercatat di audit log.
 
 ## Struktur file
 
 | File | Isi |
 |---|---|
-| `asthara-sis-prototype-synetica.html` | Shell, memuat CSS & script |
-| `sis.css` | Gaya aplikasi di atas Asthara Design System (status 4 pilar selalu teks + warna, responsif, bottom nav di ponsel) |
-| `stage-catalog.js` | 21 tahapan, item WBS, checklist quality, kontrol HSE, permit (dari Materi SIS / prototype Asthara) |
-| `sis-seed.js` | Data awal deterministik: 2 cluster aktif (392 unit), 8 SPK, template T2L/T1L berversi, temuan, inspeksi, dokumen |
-| `sis-core.js` | Store, aturan bisnis, semua aksi, job harian, sinkronisasi/import, audit & notifikasi |
-| `sis-ui.js` | Komponen UI bersama (chip status, sel matrix, modal, drawer, toast undo, foto + GPS, stepper) |
-| `sis-pages-ops.js` | Dashboard, Units, Unit detail + panel tahapan, Review queue, Temuan |
-| `sis-pages-field.js` | Inspeksi lapangan (mobile web) |
-| `sis-pages-docs.js` | Permit vault, SPK, Status termin, Laporan & export, Notifikasi |
-| `sis-pages-admin.js` | Template & bobot, Sinkronisasi & unit, Assignment & parameter, Users & akses, Audit log, Panduan demo |
-| `app-sis.js` | Login SSO (preview persona), sidebar sesuai permission, topbar, pencarian Ctrl K, router |
-| `_legacy/` | Versi prototype sebelumnya |
-
-## Asumsi & hal yang masih Pending (ditandai di UI)
-
-Nilai bobot tahapan, ambang/rumus HSE, aturan termin SPK, SLA review dan due date, jadwal pengingat, nama sistem/API SPK & master unit, serta akses input kontraktor masih menunggu keputusan Asthara. Semua nilai itu bisa diubah di **Admin · Assignment & parameter** dan **Tipe rumah & template**. Foto yang diunggah dari perangkat diperkecil lalu disimpan di browser, dan hasil cek GPS-nya masih disimulasikan.
+| `asthara-sis-prototype-synetica.html` | Shell yang memuat CSS & script |
+| `sis.css` | Gaya aplikasi di atas Asthara Design System |
+| `stage-catalog.js` | Library 21 tahap contoh: item WBS, checklist quality, kontrol HSE, permit |
+| `sis-seed.js` | Data awal deterministik: 300 unit, 8 SPK, 4 kontraktor, tipe rumah T2L/T1L, permit, inspeksi HSE |
+| `sis-core.js` | Store, aturan bisnis, gate permit, skor HSE, termin SPK, semua aksi, job harian |
+| `sis-ui.js` | Komponen UI bersama |
+| `sis-pages-ops.js` | Dashboard, Units, Unit detail, Review queue, Temuan |
+| `sis-pages-field.js` | Inspeksi lapangan progres & quality, inspeksi HSE, mode offline |
+| `sis-pages-docs.js` | Permit vault, SPK, Status termin, HSE kontraktor, Laporan, Notifikasi, cetak defect |
+| `sis-pages-admin.js` | Tipe rumah & template, Sinkronisasi, Assignment & parameter, Users, Audit, Panduan demo |
+| `sis-tour.js` | Onboarding interaktif per persona & Pusat panduan |
+| `app-sis.js` | Login (preview persona), sidebar, topbar, pencarian Ctrl K, antrean offline, router, pemicu onboarding |
+| `vercel.json`, `.vercelignore` | Konfigurasi deploy statis Vercel |
