@@ -1,0 +1,14 @@
+# Materi sumber & arsip (tidak dipakai aplikasi)
+asthara-design-system-and-components.zip
+Materi SIS.xlsx
+asthara-sis-prototype (1).html
+_extract-catalog.mjs
+_legacy/
+
+# Umum
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/
