@@ -696,8 +696,14 @@
           ${bell || menu ? html`<button type="button" className="pop-scrim" aria-label="Tutup" onClick=${() => { setBell(false); setMenu(false); }}></button>` : null}
           <main className="content" ref=${contentRef}>${body}</main>
           <nav className="bottomnav" aria-label="Navigasi cepat">
-            ${bottom.map(b => html`<button key=${b.k} type="button" className=${'bottomnav__i' + (r === b.k ? ' is-on' : '')} onClick=${() => go(b.k)}><span className="bottomnav__ic"><${Icon} n=${b.icon} s=${20} />${b.n ? html`<span className="cnt">${b.n > 99 ? '99+' : b.n}</span>` : null}</span><span>${b.label}</span></button>`)}
-            <button type="button" className="bottomnav__i" onClick=${() => setNav(true)}><span className="bottomnav__ic"><${Icon} n="menu" s=${20} /></span><span>Menu</span></button>
+            ${bottom.map(b => html`<button key=${b.k} type="button" className=${'bottomnav__i' + (r === b.k ? ' is-on' : '')} aria-current=${r === b.k ? 'page' : null} aria-label=${b.label + (b.n ? ', ' + b.n + ' baru' : '')} onClick=${() => go(b.k)}>
+              <span className="bottomnav__ic"><${Icon} n=${b.icon} s=${21} />${b.n ? html`<span className="bn-badge" aria-hidden="true">${b.n > 99 ? '99+' : b.n}</span>` : null}</span>
+              <span className="bottomnav__t">${b.label}</span>
+            </button>`)}
+            <button type="button" className=${'bottomnav__i' + (nav ? ' is-on' : '')} aria-label="Buka semua menu" aria-expanded=${nav ? 'true' : 'false'} onClick=${() => setNav(true)}>
+              <span className="bottomnav__ic"><${Icon} n="menu" s=${21} /></span>
+              <span className="bottomnav__t">Menu</span>
+            </button>
           </nav>
         </div>
         ${findingId ? html`<${P.FindingDrawer} id=${findingId} onClose=${() => setFindingId(null)} />` : null}
