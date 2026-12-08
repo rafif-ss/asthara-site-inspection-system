@@ -147,8 +147,19 @@ module.exports = {
     await step('mobile', async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await H.asUser(page, 'Bayu Pratama');
+      await H.goto(page, '#/dashboard');
+      t.check('beranda inspector: tombol Mulai inspeksi & Tugas Anda di layar pertama', await page.locator('.fh-hero__btn').isVisible() && await page.locator('.mywork').count() === 1);
+      const todo = await ev(() => SIS.core.db.findings.filter(f => SIS.core.findingTodo(f)).length);
+      t.check('badge Temuan = temuan yang menunggu tindakan inspector', (await page.locator('.bottomnav__i[data-k=findings] .bn-badge').innerText().catch(() => '0')) === String(todo), todo + ' tindakan');
+      await page.click('.fh-full');
+      t.check('ringkasan proyek tetap bisa dibuka', await page.locator('.as-kpi-grid').count() === 1);
       await H.goto(page, '#/inspect/' + info.open[2]);
       t.check('form inspeksi tampil di ponsel', await page.locator('.ph-bar').count() === 1);
+      t.check('mode fokus: menu bawah disembunyikan selama mengisi', !(await page.locator('.bottomnav').isVisible()));
+      await ev(() => { const c = document.querySelector('.content'); c.scrollTop = (c.scrollHeight - c.clientHeight) * 0.4; });
+      await page.waitForTimeout(150);
+      const bar = await page.locator('.ph-bar').boundingBox();
+      t.check('bar Kirim tetap terlihat saat form di-scroll', bar && bar.y + bar.height <= 844 && bar.y > 600, bar && Math.round(bar.y) + 'px');
     });
     await ctx.close();
   }

@@ -584,6 +584,7 @@
       units: core.visibleUnits().length,
       review: db.inspections.filter(i => i.status === 'Submitted' && (canRev ? !core.canReview(i) : core.visibleUnit(core.unitById(i.unitId)))).length,
       findings: db.findings.filter(f => (f.status === 'Open' || f.status === 'Assigned' || f.status === 'Rectified') && core.findingVisible(f)).length,
+      findingsTodo: db.findings.filter(f => core.findingTodo(f)).length,
       hseBelow: Object.values(d.hse).filter(h => h.status === 'below' && db.spks.some(sp => sp.contractorId === h.cid) && (user.persona !== 'contractor' || h.cid === user.contractorId)).length,
       findingsHot: db.findings.some(f => f.status === 'Open' && core.findingRole(f)),
       permits: db.permits.filter(p => p.status === 'Pending').length,
@@ -622,12 +623,11 @@
     const isMac = /Mac|iPhone/.test(navigator.platform || '');
     const crumbs = [{ label: TITLES[r] || 'SIS', route: r === 'unit' ? 'units' : r }];
     if (r === 'unit') crumbs[0] = { label: 'Units', route: 'units' };
-    const bottom = [
-      canInspect ? { k: 'inspect', icon: 'camera', label: 'Inspeksi' } : { k: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
-      canRev ? { k: 'review', icon: 'clipboard', label: 'Review', n: counts.review } : { k: 'findings', icon: 'alert', label: 'Temuan', n: counts.findings },
-      { k: 'notifications', icon: 'bell', label: 'Notifikasi', n: counts.unread },
-      { k: 'units', icon: 'layers', label: 'Unit' }
-    ];
+    /* menu bawah ponsel: peran lapangan dapat Beranda + Inspeksi; badge Temuan hanya yang menunggu tindakan pengguna ini */
+    const second = canRev ? { k: 'review', icon: 'clipboard', label: 'Review', n: counts.review } : { k: 'findings', icon: 'alert', label: 'Temuan', n: counts.findingsTodo };
+    const bottom = canInspect
+      ? [{ k: 'dashboard', icon: 'home', label: 'Beranda' }, { k: 'inspect', icon: 'camera', label: 'Inspeksi' }, second, { k: 'notifications', icon: 'bell', label: 'Notifikasi', n: counts.unread }]
+      : [{ k: 'dashboard', icon: 'dashboard', label: 'Dashboard' }, second, { k: 'notifications', icon: 'bell', label: 'Notifikasi', n: counts.unread }, { k: 'units', icon: 'layers', label: 'Unit' }];
 
     return html`<${AppCtx.Provider} value=${ctx}>
       <div className="app">
@@ -696,11 +696,11 @@
           ${bell || menu ? html`<button type="button" className="pop-scrim" aria-label="Tutup" onClick=${() => { setBell(false); setMenu(false); }}></button>` : null}
           <main className="content" ref=${contentRef}>${body}</main>
           <nav className="bottomnav" aria-label="Navigasi cepat">
-            ${bottom.map(b => html`<button key=${b.k} type="button" className=${'bottomnav__i' + (r === b.k ? ' is-on' : '')} aria-current=${r === b.k ? 'page' : null} aria-label=${b.label + (b.n ? ', ' + b.n + ' baru' : '')} onClick=${() => go(b.k)}>
+            ${bottom.map(b => html`<button key=${b.k} type="button" data-k=${b.k} className=${'bottomnav__i' + (r === b.k ? ' is-on' : '')} aria-current=${r === b.k ? 'page' : null} aria-label=${b.label + (b.n ? ', ' + b.n + ' baru' : '')} onClick=${() => go(b.k)}>
               <span className="bottomnav__ic"><${Icon} n=${b.icon} s=${21} />${b.n ? html`<span className="bn-badge" aria-hidden="true">${b.n > 99 ? '99+' : b.n}</span>` : null}</span>
               <span className="bottomnav__t">${b.label}</span>
             </button>`)}
-            <button type="button" className=${'bottomnav__i' + (nav ? ' is-on' : '')} aria-label="Buka semua menu" aria-expanded=${nav ? 'true' : 'false'} onClick=${() => setNav(true)}>
+            <button type="button" data-k="menu" className=${'bottomnav__i' + (nav ? ' is-on' : '')} aria-label="Buka semua menu" aria-expanded=${nav ? 'true' : 'false'} onClick=${() => setNav(true)}>
               <span className="bottomnav__ic"><${Icon} n="menu" s=${21} /></span>
               <span className="bottomnav__t">Menu</span>
             </button>

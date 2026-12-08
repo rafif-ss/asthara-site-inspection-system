@@ -96,6 +96,13 @@ Setiap perubahan tercatat di Audit log (`user_access`, `pack_change`). Di produk
 
 Kontraktor belum punya akses input di tahap ini. Perbaikan dicatat oleh inspector atas nama kontraktor.
 
+## Di ponsel & tablet
+
+- **Beranda Inspector & HSE Officer** langsung menampilkan pekerjaan hari ini: tombol besar **Mulai inspeksi** (atau **Lanjutkan** bila ada isian yang belum dikirim), Tugas Anda, dan unit/kontraktor berikutnya. Dashboard proyek tetap bisa dibuka lewat **Lihat ringkasan proyek**.
+- **Menu bawah**: Beranda · Inspeksi · Temuan (atau Review untuk QC) · Notifikasi · Menu. Angka merah hanya menghitung yang menunggu tindakan Anda; total temuan tetap terlihat di sidebar.
+- **Mode fokus**: selama mengisi form inspeksi, menu bawah disembunyikan. Kode unit tetap terlihat di atas dan bar **Kirim** di bawah. Menu lengkap tetap bisa dibuka lewat ☰ di kiri atas.
+- Teks, tombol, dan kolom isian diperbesar agar mudah dibaca di bawah matahari dan mudah ditekan dengan sarung tangan. Penjelasan panjang di atas halaman dipotong 2 baris; ketuk **Selengkapnya** untuk membaca.
+
 ## Pakai offline & pasang di tablet
 
 Buka prototype sekali saat ada internet. Setelah muncul pesan **Aplikasi siap dipakai offline**, SIS tersimpan di perangkat dan bisa dibuka lagi tanpa sinyal.

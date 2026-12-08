@@ -135,7 +135,7 @@
           ${step === 'done' && done ? html`<${DoneCard} done=${done} onUndo=${() => done.queued ? undoQueued(done.queued, done.snapshot) : undo(done.id, done.snapshot)} onNext=${(m) => { if (m === 'stage') { const x = d.units[done.unitId]; setDr(emptyDraft(done.unitId, x.cur && x.cur.code)); setStep('form'); } else if (m === 'nextunit') { const ids = myUnitIds(d, user); const ix = ids.indexOf(done.unitId); const nx = ids[ix + 1] || ids[0]; if (nx) pickUnit(nx, false); } else setStep('pick'); setDone(null); }} />` : null}
         </div>
         <aside className="field-aside">
-          <${Card} title="Cara kerja di lapangan">
+          <${Card} title="Cara kerja di lapangan" className="field-howto">
             <ol className="howto">
               <li><b>Mulai dari unit Anda.</b> Setiap inspector memegang 10–20 unit. Cocokkan kode unit dengan patok/nomor rumah sebelum mengisi.</li>
               <li><b>Cek permit tahap.</b> Tahap dengan gembok belum bisa diinspeksi sampai permit diverifikasi.</li>

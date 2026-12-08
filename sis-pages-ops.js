@@ -90,6 +90,51 @@
     <//>`;
   }
 
+  /* Beranda peran lapangan (Inspector, HSE Officer): pekerjaan hari ini dulu, ringkasan proyek bisa dibuka. */
+  function FieldHome({ onFull }) {
+    const { db, d, go, user, outbox } = useApp();
+    const hse = user.persona === 'hse';
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem('sis_draft_v5_' + user.id) || 'null'); } catch (e) { draft = null; }
+    const myUnits = Object.values(d.units).filter(x => x.u.inspectorId === user.id);
+    const ready = myUnits.filter(x => x.curGate && x.cur && x.cur.pct < 99.95 && !x.pending).sort((a, b) => a.u.id.localeCompare(b.u.id));
+    const gatedN = myUnits.filter(x => !x.curGate).length;
+    const ctr = Object.values(d.hse).filter(h => db.spks.some(sp => sp.contractorId === h.cid))
+      .sort((a, b) => (b.daysSinceLast == null ? 999 : b.daysSinceLast) - (a.daysSinceLast == null ? 999 : a.daysSinceLast));
+    const dueN = ctr.filter(h => h.daysSinceLast == null || h.daysSinceLast >= 7).length;
+    const belowN = ctr.filter(h => h.status === 'below').length;
+    const resume = !hse && draft && draft.unitId;
+    const q = (outbox || []).length;
+    return html`<div className="page-stack fieldhome">
+      <${PageHead} eyebrow=${db.meta.project + ' · ' + U.fmtDate(db.today)} title=${'Halo, ' + user.name.split(' ')[0]} sub=${hse ? 'Pekerjaan HSE hari ini.' : 'Pekerjaan lapangan hari ini.'} />
+      <section className="fh-hero" data-tour="field-start">
+        <div className="fh-hero__t">
+          <span className="fh-hero__ic"><${Icon} n=${hse ? 'shield' : 'camera'} s=${22} /></span>
+          <div className="stack" style=${{ gap: '3px', minWidth: 0 }}>
+            <b>${hse ? 'Inspeksi HSE kontraktor' : resume ? 'Lanjutkan inspeksi ' + draft.unitId : 'Inspeksi progres & quality'}</b>
+            <span>${hse ? dueN + ' kontraktor jatuh tempo · ' + belowN + ' di bawah ambang' : resume ? 'Isian terakhir tersimpan di perangkat' : ready.length + ' unit siap diinspeksi · ' + gatedN + ' menunggu permit'}</span>
+          </div>
+        </div>
+        <button type="button" className="as-btn as-btn--primary as-btn--lg fh-hero__btn" onClick=${() => go('inspect', resume ? draft.unitId : null)}><${Icon} n=${resume ? 'arrowR' : 'camera'} /> ${resume ? 'Lanjutkan' : hse ? 'Mulai inspeksi HSE' : 'Mulai inspeksi'}</button>
+        ${q ? html`<span className="fh-hero__q"><${Icon} n="cloud" s=${14} /> ${q} kiriman menunggu sinyal, terkirim otomatis saat online</span>` : null}
+      </section>
+      <${MyWork} />
+      ${hse ? html`<${Card} title="Kontraktor berikutnya" sub="Urut dari yang paling lama belum diinspeksi." flush>
+        <div className="fh-list">${ctr.slice(0, 5).map(h => html`<button key=${h.cid} type="button" className="fh-row" onClick=${() => go('inspect')}>
+          <span className="stack" style=${{ gap: '3px', minWidth: 0, flex: 1 }}><b>${core.contractorById(h.cid).name}</b><span className="muted">${h.daysSinceLast == null ? 'Belum pernah diinspeksi' : 'Inspeksi terakhir ' + h.daysSinceLast + ' hari lalu'}</span></span>
+          <${HseChip} h=${h} /><${Icon} n="chevR" s=${16} />
+        </button>`)}</div>
+      <//>` : html`<${Card} title="Unit siap diinspeksi" sub=${ready.length ? 'Permit tahap valid. Ketuk untuk langsung membuka form.' : 'Belum ada unit Anda yang siap diinspeksi.'} flush>
+        <div className="fh-list">${ready.slice(0, 5).map(x => html`<button key=${x.u.id} type="button" className="fh-row" onClick=${() => go('inspect', x.u.id)}>
+          <span className="stack" style=${{ gap: '3px', minWidth: 0, flex: 1 }}><b className="mono">${x.u.id}</b><span className="muted">${x.cur.code} ${x.cur.name || ''} · ${U.fmtPct(x.cur.pct)}</span></span>
+          <${Icon} n="chevR" s=${16} />
+        </button>`)}
+        ${ready.length > 5 ? html`<button type="button" className="fh-row fh-row--more" onClick=${() => go('inspect')}>Lihat semua ${ready.length} unit <${Icon} n="arrowR" s=${14} /></button>` : null}</div>
+      <//>`}
+      <button type="button" className="as-btn as-btn--ghost fh-full" onClick=${onFull}><${Icon} n="chart" /> Lihat ringkasan proyek</button>
+    </div>`;
+  }
+
   function TrendChart({ findings, today }) {
     const weeks = [];
     for (let k = 7; k >= 0; k--) { const end = U.addDays(today, -k * 7); weeks.push({ start: U.addDays(end, -6), end, open: 0, close: 0, label: U.fmtDateShort(U.addDays(end, -6)) }); }
@@ -115,6 +160,9 @@
   function Dashboard() {
     const { db, d, go, openFinding, user, setUnitFilter } = useApp();
     const [cl, setCl] = useState('all');
+    const [full, setFull] = useState(false);
+    const field = user.persona === 'inspector' || user.persona === 'hse';
+    if (field && !full) return html`<${FieldHome} onFull=${() => setFull(true)} />`;
     const vis = core.visibleUnits().filter(u => cl === 'all' || u.clusterId === cl);
     const ds = vis.map(u => d.units[u.id]);
     const avg = ds.length ? ds.reduce((a, x) => a + x.progress, 0) / ds.length : 0;
@@ -132,7 +180,8 @@
     const statusN = core.STATUS_ORDER.map(k => ({ k, n: ds.filter(x => x.status === k).length }));
     const tot = Math.max(1, ds.length);
     return html`<div className="page-stack">
-      <${PageHead} eyebrow=${db.meta.project + ' · ' + U.fmtDate(db.today)} title=${'Halo, ' + user.name.split(' ')[0]} sub="Status konstruksi setiap unit, dari SPK terbit sampai siap ST1 di Handovery. Permit tahap harus valid sebelum inspeksi; HSE dinilai per kontraktor; termin ditagih per SPK.">
+      <${PageHead} eyebrow=${db.meta.project + ' · ' + U.fmtDate(db.today)} title=${field ? 'Ringkasan proyek' : 'Halo, ' + user.name.split(' ')[0]} sub="Status konstruksi setiap unit, dari SPK terbit sampai siap ST1 di Handovery. Permit tahap harus valid sebelum inspeksi; HSE dinilai per kontraktor; termin ditagih per SPK.">
+        ${field ? html`<button type="button" className="as-btn as-btn--secondary as-btn--sm" onClick=${() => setFull(false)}><${Icon} n="chevL" /> Pekerjaan saya</button>` : null}
         <${Select} className="select-sm" value=${cl} onChange=${e => setCl(e.target.value)} aria-label="Filter cluster">
           <option value="all">Semua cluster</option>${db.clusters.filter(c => c.blocks.length).map(c => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}
         <//>

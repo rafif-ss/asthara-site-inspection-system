@@ -626,6 +626,16 @@
     if (f.kind === 'hse') return me.persona === 'hse' || me.persona === 'admin' || me.persona === 'superadmin';
     return can('sis.finding.close', me) && me.persona !== 'hse' && inScope(fBlock(f), me);
   }
+  /* temuan yang menunggu tindakan pengguna ini (badge menu): inspector mencatat perbaikan (Assigned) di blok tugasnya,
+     kontraktor memperbaiki miliknya, peran lain menugaskan (Open) atau re-inspeksi (Rectified) bila berwenang */
+  function findingTodo(f, me) {
+    me = me || user();
+    if (!findingVisible(f, me) || f.status === 'Closed' || f.status === 'Voided') return false;
+    if (me.persona === 'contractor') return f.status === 'Assigned' && f.contractorId === me.contractorId;
+    if (me.persona === 'inspector') return f.status === 'Assigned' && f.kind !== 'hse' && can('sis.finding.rectify', me) && inScope(fBlock(f), me);
+    if (!findingRole(f, me)) return false;
+    return f.status === 'Open' || f.status === 'Rectified';
+  }
   function findingUnits(f) { return f.unitId ? [f.unitId] : unitsOfContractor(f.contractorId); }
   function assignFinding(id, contractorId, dueDate) {
     const f = db.findings.find(x => x.id === id);
@@ -1242,7 +1252,7 @@
     subscribe, commit, resetDemo, derive, D, user, setUser, can, inScope, visibleUnit, visibleUnits, findingVisible, spkVisible, permsOf, packOf, packChanged, canEditAccess, accessBlockReason, allBlockIds,
     PACKS, PERM_LABEL, PERSONA_LABEL, CHANNEL_LABEL, passwordIssues, STATUS, STATUS_ORDER, EFF_LABEL, GATE_OK,
     unitById, tplById, spkById, contractorById, clusterById, stageByCode, publishedTpl, permitName, permitMeta, hseName, hseGroupOf, hseScoreOf, currentDoc, docEff, tplTotal, fBlock, stageGate,
-    supervisorsOf, canReview, findingRole, myNotifs, unreadCount, isRead, notifVisible, parseCsv,
+    supervisorsOf, canReview, findingRole, findingTodo, myNotifs, unreadCount, isRead, notifVisible, parseCsv,
     util: { pad, addDays, daysBetween, fmtDate, fmtDateShort, fmtDT, fmtAge, ageHours, fmtPct, nowStamp },
     act: {
       submitInspection, undoInspection, approveInspection, bulkApprove, rejectInspection, correctUnit,

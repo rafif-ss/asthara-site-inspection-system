@@ -63,7 +63,7 @@
         welcome('Inspector', ['Anda memegang 10–20 unit di lapangan. Tur ini menunjukkan alur kerja harian: memilih unit, memeriksa permit tahap, mengisi volume dan quality, lalu mengirim inspeksi.', 'Butuh sekitar 3 menit. Data tidak akan berubah selama tur.']),
         NAV,
         { route: ['dashboard'], sel: '.mywork', up: '.card', title: 'Pekerjaan saya', body: 'Ringkasan tugas hari ini: unit yang siap diinspeksi, kiriman yang dikembalikan supervisor, dan temuan yang perlu dicatat perbaikannya.' },
-        { route: ['dashboard'], sel: ['.top-cta', '.bottomnav__i'], click: true, title: 'Mulai inspeksi', body: 'Coba klik tombol Inspeksi. Tombol ini selalu ada di topbar, jadi Anda bisa mulai inspeksi dari layar mana pun.' },
+        { route: ['dashboard'], sel: ['.top-cta', '.bottomnav__i[data-k=inspect]'], click: true, title: 'Mulai inspeksi', body: 'Coba klik tombol Inspeksi. Tombol ini selalu ada di topbar, jadi Anda bisa mulai inspeksi dari layar mana pun.' },
         { route: ['inspect'], sel: '[data-tour=pick]', title: 'Pilih unit Anda', body: ['Tab Unit saya berisi unit yang ditugaskan ke Anda. Semua di blok tugas dipakai bila perlu membantu rekan.', 'Unit yang siap diinspeksi muncul paling atas, lengkap dengan status permit tahapnya.'] },
         { route: () => (myGatedUnit() ? ['inspect', myGatedUnit()] : null), sel: '.ph-form .gate--bad', up: '.ph-sec', title: 'Permit dulu, baru inspeksi', body: ['Tahap yang permit-nya belum valid terkunci. Form tidak bisa dikirim sampai semua permit tahap itu Valid.', 'Dokumen dari kontraktor bisa langsung diunggah di sini. Setelah diverifikasi Permit Verifier, tahap terbuka untuk semua unit di blok itu.'] },
         { route: () => ['inspect', myOpenUnit()], sel: '.ph-unit', title: 'Cocokkan unit & pindah cepat', body: 'Pastikan kode unit sama dengan patok. Tombol ‹ › berpindah ke unit Anda berikutnya tanpa kembali ke daftar.' },
@@ -73,7 +73,7 @@
         { sel: '[data-tour=photo]', title: 'Foto bukti', body: 'Minimal 1 foto. Foto dikompres di perangkat dengan tetap menjaga detail seperti retak rambut, dan lokasi GPS-nya dicocokkan dengan patok.' },
         { sel: '.offbar', title: 'Tetap bisa bekerja offline', body: 'Saat sinyal hilang, kiriman disimpan di perangkat dan otomatis terkirim begitu online. Saklar ini mensimulasikan kondisi offline di prototype.' },
         { sel: '.ph-bar', title: 'Kirim ke Review', body: 'Sebelum terkirim, Anda diminta mengonfirmasi kode unit. Ada 10 detik untuk membatalkan bila ternyata salah unit, dan isian tidak hilang.' },
-        { sel: ['[data-tour=nav-findings]', '.bottomnav__i:nth-child(2)'], title: 'Catat perbaikan kontraktor', body: 'Di menu Temuan Anda mencatat perbaikan atas nama kontraktor (wajib foto). Setelah itu QC Supervisor melakukan re-inspeksi.' },
+        { route: ['findings'], sel: ['[data-tour=nav-findings]', '.bottomnav__i[data-k=findings]'], title: 'Catat perbaikan kontraktor', body: 'Di menu Temuan Anda mencatat perbaikan atas nama kontraktor (wajib foto). Setelah itu QC Supervisor melakukan re-inspeksi.' },
         END
       ]
     },
@@ -84,7 +84,7 @@
         welcome('QC Supervisor', ['Anda memastikan setiap progres yang diakui didukung bukti. Tur ini menunjukkan cara review inspeksi, membaca matrix unit, dan mengelola defect bersama kontraktor.', 'Butuh sekitar 3 menit. Data tidak akan berubah selama tur.']),
         { route: ['dashboard'], sel: '.as-kpi-grid', title: 'Ringkasan proyek', body: 'Unit aktif, unit yang menunggu permit, SPK yang siap ditagih, defect Critical terbuka, dan unit siap ST1. Klik kartu untuk membuka daftarnya.' },
         { route: ['dashboard'], sel: '.blockmap', up: '.card', title: 'Peta blok', body: 'Setiap kotak adalah satu unit, warnanya mengikuti status. Kode P menandai unit yang tertahan permit tahap.' },
-        { route: ['dashboard'], sel: ['[data-tour=nav-review]', '.bottomnav__i:nth-child(2)'], click: true, title: 'Buka Review queue', body: 'Coba klik Review queue. Di sini semua inspeksi dari lapangan menunggu keputusan Anda.' },
+        { route: ['dashboard'], sel: ['[data-tour=nav-review]', '.bottomnav__i[data-k=review]'], click: true, title: 'Buka Review queue', body: 'Coba klik Review queue. Di sini semua inspeksi dari lapangan menunggu keputusan Anda.' },
         { route: ['review'], sel: '.qlist', title: 'Antrean per blok', body: 'Inspeksi diurutkan dari yang paling lama menunggu. Pilih satu untuk melihat volume, checklist, dan foto buktinya.' },
         { route: () => (reviewId() ? ['review', reviewId()] : ['review']), sel: '.rv__act', title: 'Approve atau tolak', body: ['Approve hanya aktif bila permit tahap valid. Progres resmi naik dan defect menjadi temuan Open.', 'Menolak wajib disertai alasan. Inspeksi yang Anda buat sendiri tidak bisa Anda approve.'] },
         { sel: '.kbd-hint', title: 'Pintasan keyboard', body: 'J/K berpindah inspeksi, A approve, R tolak. Ada juga approve massal untuk inspeksi tanpa temuan.' },
@@ -100,7 +100,7 @@
       desc: 'Inspeksi HSE terjadwal atau mendadak dengan checklist berbobot, skor per kontraktor.',
       steps: [
         welcome('HSE Officer', ['Inspeksi HSE berjalan paralel dan tidak menunggu permit tahap. Skornya dinilai per kontraktor, bukan per unit, dan ikut menentukan apakah termin SPK bisa ditagih.', 'Butuh sekitar 2 menit.']),
-        { route: ['dashboard'], sel: ['[data-tour=nav-inspect]', '.top-cta', '.bottomnav__i'], click: true, title: 'Mulai inspeksi HSE', body: 'Coba klik Inspeksi lapangan. Untuk peran HSE, layar ini langsung menampilkan form HSE.' },
+        { route: ['dashboard'], sel: ['[data-tour=nav-inspect]', '.top-cta', '.bottomnav__i[data-k=inspect]'], click: true, title: 'Mulai inspeksi HSE', body: 'Coba klik Inspeksi lapangan. Untuk peran HSE, layar ini langsung menampilkan form HSE.' },
         { route: ['inspect'], sel: '.phone .form-grid', up: '.ph-sec', title: 'Kontraktor, area, dan jenis', body: 'Pilih kontraktor yang dinilai dan area atau bloknya, lalu tentukan inspeksi Terjadwal atau Mendadak.' },
         { route: ['inspect'], sel: '.hsegrp', up: '.ph-sec', title: 'Checklist berbobot', body: ['Setiap butir dinilai Aman, Temuan, atau N/A. Butir penting seperti Work at Height punya bobot lebih besar.', 'Skor inspeksi (kanan atas) dihitung langsung saat Anda mengisi. Butir dan bobot masih contoh, menunggu form HSE dari Asthara.'] },
         { route: ['inspect'], sel: '.field-aside .card', title: 'Skor kontraktor saat ini', body: 'Rata-rata skor 30 hari terakhir dibanding ambang 75. Kontraktor yang belum diinspeksi 7 hari ditandai jatuh tempo.' },
