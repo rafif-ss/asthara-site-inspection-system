@@ -162,11 +162,14 @@
   }
 
   function PageHead({ eyebrow, title, sub, children }) {
+    const [more, setMore] = useState(false);
+    const long = typeof sub === 'string' && sub.length > 90;
     return html`<div className="page-h">
       <div className="page-h__text">
         ${eyebrow ? html`<div className="eyebrow">${eyebrow}</div>` : null}
         <h1>${title}</h1>
-        ${sub ? html`<p>${sub}</p>` : null}
+        ${sub ? html`<p className=${'page-h__sub' + (long ? ' is-long' : '') + (more ? ' is-open' : '')}>${sub}</p>` : null}
+        ${long ? html`<button type="button" className="linkish page-h__more" aria-expanded=${more ? 'true' : 'false'} onClick=${() => setMore(!more)}>${more ? 'Ringkas' : 'Selengkapnya'}</button>` : null}
       </div>
       ${children ? html`<div className="page-h__actions">${children}</div>` : null}
     </div>`;

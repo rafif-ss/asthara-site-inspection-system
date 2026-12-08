@@ -439,7 +439,7 @@ button.sumcell:hover { border-color: var(--as-gold-soft); }
 
 /* ——— inspeksi lapangan (mobile-first) ——— */
 .field-wrap { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.phone { background: #fff; border: 1px solid var(--as-line); border-radius: 22px; box-shadow: var(--as-e2); overflow: hidden; position: relative; }
+.phone { background: #fff; border: 1px solid var(--as-line); border-radius: 22px; box-shadow: var(--as-e2); overflow: hidden; overflow: clip; position: relative; } /* clip (bukan hidden) agar bar Kirim .ph-bar bisa sticky */
 .field-aside { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; }
 .howto { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; line-height: 1.5; color: var(--as-ink-mid); }
 .ph-sec { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-bottom: 1px solid var(--as-line); }
@@ -1089,3 +1089,85 @@ body, button, input, select, textarea { font-variant-numeric: lining-nums; font-
   .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
+
+/* ——————————————————— v14 · kenyamanan lapangan (ponsel & tablet ≤ 900 px) ——————————————————— */
+/* beranda peran lapangan */
+.fh-hero { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: linear-gradient(135deg, #2e2f3b, #3b3c4c); color: #fff; box-shadow: var(--as-e2); }
+.fh-hero__t { display: flex; align-items: center; gap: 14px; }
+.fh-hero__ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 12px; background: rgba(201,138,75,.22); color: var(--as-gold-soft); }
+.fh-hero b { font: 700 17px/1.25 var(--as-font-display); }
+.fh-hero__t span:not(.fh-hero__ic) { font-size: 13.5px; color: rgba(255,255,255,.75); }
+.fh-hero__btn { justify-content: center; min-height: 52px; font-size: 16px; }
+.fh-hero__q { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--as-gold-soft); }
+.fh-list { display: flex; flex-direction: column; }
+.fh-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 18px; border: 0; border-top: 1px solid var(--as-line); background: #fff; text-align: left; cursor: pointer; color: var(--as-ink); }
+.fh-row:first-child { border-top: 0; }
+.fh-row:hover, .fh-row:active { background: var(--as-bg); }
+.fh-row b { font-size: 15px; }
+.fh-row > svg { flex: none; color: var(--as-ink-faint); }
+.fh-row--more { justify-content: center; gap: 6px; color: var(--as-gold-deep); font-weight: 700; min-height: 52px; }
+.fh-full { align-self: center; }
+@media (min-width: 901px) { .fh-hero { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; } .fh-hero__q { flex-basis: 100%; } }
+
+/* penjelasan halaman: tombol "Selengkapnya" hanya dipakai di ponsel */
+.page-h__more { display: none; }
+
+@media (max-width: 900px) {
+  /* kontras & target sentuh untuk di bawah matahari / dengan sarung tangan */
+  :root { --as-ink-faint: #77725f; --sis-touch: 48px; }
+
+  /* mode fokus: selama form inspeksi terbuka, menu bawah disembunyikan dan bar Kirim selalu terlihat */
+  .app:has(.ph-bar) .bottomnav { display: none; }
+  .app:has(.ph-bar) .content { padding-bottom: 16px; }
+  .app:has(.ph-bar) .toasts { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .ph-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .ph-bar .as-btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
+  .field-howto { display: none; }
+
+  /* penjelasan panjang dipotong 2 baris */
+  .page-h__sub.is-long:not(.is-open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .page-h__more { display: inline-flex; margin-top: 4px; font-size: 13px; min-height: 32px; align-items: center; }
+
+  /* ukuran teks minimum */
+  .eyebrow, .as-eyebrow { font-size: 11.5px; }
+  .cap, .field__label, .as-field__label, table.sis th, .as-kpi__label, .up-h, .sb-pop__h, .search-group-h { font-size: 11px; }
+  .page-h p { font-size: 14px; }
+  .card-h p { font-size: 13px; }
+  .field__hint, .field__err, .as-caption, .legend, .tl time, .nitem time, .as-feed__time, .as-feed__sub, .footer-note, .lb-coord { font-size: 12.5px; }
+  .chip { font-size: 12px; }
+  .chip-sm { font-size: 11.5px; height: 22px; }
+  .cell { font-size: 12.5px; } .cell-xs { font-size: 11.5px; }
+  .as-tag, .wchip, .flowstep__who { font-size: 11.5px; }
+  .as-kpi__delta { font-size: 12px; }
+  .as-tab__count, .as-pill .pc { font-size: 11.5px; }
+  .as-pill { font-size: 13px; height: 40px; }
+  .pick__meta, .wbsrow__d, .qty span, .offbar, .photo-add, .ladder__n, .flowstep__n { font-size: 13px; }
+  .stagechip__p { font-size: 12px; }
+  .userbtn__t span, .urow__t span, .up-act, .sb-pop__note, .as-sidebar .sb-pop__i span span, .sb-pop__me span span, .up-install > span:last-child > span, .acc-perm .muted, .kbd-hint { font-size: 12.5px; }
+
+  /* kolom isian: 16 px agar iOS tidak memperbesar layar saat diketuk, tinggi 46 px */
+  .inp, .sel, .as-textarea, .qty input, .searchbox input { font-size: 16px; }
+  .inp, .sel, .sel.select-sm { height: 46px; }
+  .qty { height: 48px; }
+  .sel-opt { min-height: 46px; font-size: 15px; }
+
+  /* tombol & kontrol sentuh */
+  .stepbtn { width: 48px; height: 48px; font-size: 20px; }
+  .wbsrow__c .as-btn--sm { min-height: 48px; padding: 0 12px; }
+  .ph-nav { width: 48px; height: 48px; }
+  .ph-nav--sm { width: 46px; height: 46px; }
+  .stagechip { height: 46px; font-size: 13.5px; }
+  .seg2__b, .seg2--sm .seg2__b { height: 48px; font-size: 14px; }
+  .phone .as-btn--sm, .ph-sec .as-btn--sm { min-height: 44px; }
+  .ph-confirm .linkish { display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; }
+  .chk, .offbar__sw input, .toggle input { width: 22px; height: 22px; }
+  .offbar__sw { min-height: 40px; }
+  .linkish { min-height: 32px; }
+  .mywork__i, .rowlist__i, .pick { min-height: 56px; }
+  .qty input { height: 100%; align-self: stretch; }
+  .as-btn--sm { min-height: 40px; }
+  .page-h__more { min-height: 40px; }
+}
+/* kartu unit menempel rapat ke bawah header (kompensasi padding atas .content) */
+.ph-unit { top: -22px; }
+@media (max-width: 900px) { .ph-unit { top: -16px; } }
